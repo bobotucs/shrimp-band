@@ -541,7 +541,7 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
     <p class="src">Funding range adds up our estimates: molds $30–50k, certification $20–30k, board spins $6–20k.</p>
   </div>
 </section>
-<section class="slide center" id="end" data-ch="End" data-k="0,1.27,1.25,15.71,0,0,0,1,0,0">
+<section class="slide center" id="end" data-ch="End" data-k="0,1.21,1.25,15.71,0,0,0,1,0,0">
   <div class="panel">
     <img class="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Shrimp Band logo">
     <h1>Shrimp Band</h1>
@@ -593,9 +593,30 @@ function liquefy(el,out){cancelAnimationFrame(meltRaf);el.classList.add('melt');
   const tick=now=>{const k=Math.min(1,(now-t0)/D),e=out?k*k:1-(1-k)*(1-k);meltMap.setAttribute('scale',(out?e:1-e)*260);
     if(k<1)meltRaf=requestAnimationFrame(tick);else{meltMap.setAttribute('scale',0);el.classList.remove('melt');}};
   meltRaf=requestAnimationFrame(tick);}
+// ---- sound, made on the fly with Web Audio (no files); browsers allow it from the first key press or tap ----
+let AC=null,master=null,buzzNode=null;
+function unlockAudio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.gain.value=0.7;master.connect(AC.destination);}
+  if(AC.state==='suspended')AC.resume();}catch(e){}}
+['keydown','pointerdown','pointerup','touchend'].forEach(ev=>addEventListener(ev,unlockAudio,true));
+function tone(type,f0,f1,t,dur,peak){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+0.02);}
+function noiseTick(t,dur,hz,peak){const n=Math.ceil(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**4;
+  const s=AC.createBufferSource(),hp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;hp.type='highpass';hp.frequency.value=hz;g.gain.value=peak;s.connect(hp).connect(g).connect(master);s.start(t);}
+// the click: a bright tick over a short low thock, then a softer second tick as it seats
+function snapSound(){if(!AC)return;const t=AC.currentTime+0.005;noiseTick(t,0.025,2600,0.65);tone('sine',230,70,t,0.11,0.6);noiseTick(t+0.034,0.018,3800,0.25);}
+// liquid: quick rising bubble blips
+function bubbles(){if(!AC)return;const t0=AC.currentTime+0.01;for(let i=0;i<10;i++){const t=t0+i*0.055+Math.random()*0.03,fr=320+Math.random()*520;tone('sine',fr,fr*2.4,t,0.07+Math.random()*0.04,0.3);}}
+// the vibration motor: a low, rattly hum for as long as the band buzzes
+function buzzOn(){if(!AC||buzzNode)return;const t=AC.currentTime,o=AC.createOscillator(),lp=AC.createBiquadFilter(),am=AC.createGain(),lfo=AC.createOscillator(),depth=AC.createGain(),g=AC.createGain();
+  o.type='sawtooth';o.frequency.value=150;lp.type='lowpass';lp.frequency.value=700;lfo.type='square';lfo.frequency.value=23;depth.gain.value=0.35;am.gain.value=0.65;
+  lfo.connect(depth).connect(am.gain);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.32,t+0.04);
+  o.connect(lp).connect(am).connect(g).connect(master);o.start(t);lfo.start(t);buzzNode={o,lfo,g};}
+function buzzOff(){if(!buzzNode)return;const {o,lfo,g}=buzzNode,t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0.0001,t,0.03);o.stop(t+0.25);lfo.stop(t+0.25);buzzNode=null;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)buzzOff();});
 function go(n){
   n=Math.max(0,Math.min(slides.length-1,n));
   if(n!==cur&&(cur===0||n===0))liquefy(slides[0],cur===0);
+  if(n!==cur&&cur===0)bubbles();   // the title melts away with a bubbly sound
   if(decks[n]&&n!==cur){decks[n].step=n>cur?0:decks[n].cards.length-1;showDeck(decks[n]);}  // arriving going back: last card
   if(n===PRC&&n!==cur){prcStep=n>cur?-1:2;showPrice();}
   if(n===SOL&&n!==cur){const fwd=n>cur;solStep=fwd?-1:3;solAuto=!fwd;solT=-1;solL=0;}  // arriving going back: steps already done
@@ -794,15 +815,23 @@ const tips=[];
   const tip=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),alu);tip.scale.set(0.115,0.115,0.24);tip.position.copy(p).addScaledVector(d,0.11);tip.lookAt(tip.position.clone().add(d));dev.add(tip);tips.push(tip);});
 function applyBand(v){tpuBand.visible=v===0;strap.visible=v===1;chain.visible=v>=2;const metalM=v===3?goldM:silverM;chain.material=metalM;tips.forEach(t=>t.material=v>=2?metalM:alu);}
 let shownBand=0;
-const W=0.66,H=0.44,rr=0.16,sh=new THREE.Shape();
-sh.moveTo(-W/2+rr,-H/2);sh.lineTo(W/2-rr,-H/2);sh.quadraticCurveTo(W/2,-H/2,W/2,-H/2+rr);sh.lineTo(W/2,H/2-rr);sh.quadraticCurveTo(W/2,H/2,W/2-rr,H/2);
-sh.lineTo(-W/2+rr,H/2);sh.quadraticCurveTo(-W/2,H/2,-W/2,H/2-rr);sh.lineTo(-W/2,-H/2+rr);sh.quadraticCurveTo(-W/2,-H/2,-W/2+rr,-H/2);
-const ext=(d,b)=>{const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:6,curveSegments:24});g.center();return g;};
+const W=0.66,H=0.44,rr=0.16;
+const rrect=(w,h,r,P=THREE.Shape)=>{const s=new P();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+  s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);return s;};
+const sh=rrect(W,H,rr);
+const ext=(d,b,s=sh)=>{const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:6,curveSegments:24});g.center();return g;};
 const backPt=curve.getPointAt(0.5);
-const pod=new THREE.Group();pod.scale.setScalar(1.25);pod.position.set(0,backPt.y-0.2,backPt.z-0.12);pod.lookAt(pod.position.clone().add(new THREE.Vector3(0,0.5,-1)));dev.add(pod);
+// the pod sits just behind the band, whose back section snaps into two clips on the pod's back (as on the printed parts)
+const pod=new THREE.Group();pod.scale.setScalar(1.25);pod.position.set(0,backPt.y-0.2,backPt.z-0.12);pod.lookAt(pod.position.clone().add(new THREE.Vector3(0,0.5,-1)));pod.translateZ(0.178);pod.translateY(0.0575);dev.add(pod);
 const podBody=new THREE.Group();pod.add(podBody);
-const base=new THREE.Mesh(ext(0.06,0.035),shell);base.position.z=-0.03;podBody.add(base);
-box(0.3,0.16,0.1,band,0,0.2,-0.07,podBody);box(0.1,0.035,0.032,dark,0,-H/2-0.032,-0.03,podBody);
+// base: an open tray (rounded walls + floor) that the battery and board drop into; the cover closes it
+const trayS=rrect(W,H,rr);trayS.holes.push(rrect(0.62,0.4,0.14,THREE.Path));
+const base=new THREE.Group();base.position.z=-0.03;podBody.add(base);base.add(new THREE.Mesh(ext(0.06,0.035,trayS),shell));
+{const fl=new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(0.62,0.4,0.14),{depth:0.02,bevelEnabled:false,curveSegments:24}),shell);fl.position.z=-0.065;base.add(fl);}
+box(0.1,0.035,0.032,dark,0,-H/2-0.032,-0.03,podBody);   // USB-C port
+pod.updateMatrix();{const toPod=pod.matrix.clone().invert();   // clip arms just above and below the band where it passes, with clearance
+  [-1,1].forEach(s=>{const th=Math.PI+s*Math.asin(0.25),q=new THREE.Vector3(Math.sin(th),0,Math.cos(th));q.y=surfY(q.x,q.z)+0.09;q.applyMatrix4(toPod);
+    const z0=-0.09,z1=q.z-0.02;[1,-1].forEach(u=>box(0.06,0.015,z0-z1,shell,q.x,q.y+u*0.0815,(z0+z1)/2,podBody));});}
 const cover=new THREE.Group();cover.position.z=0.075;podBody.add(cover);cover.add(new THREE.Mesh(ext(0.01,0.035),shell));
 const face=0.04;
 const logoCv=document.createElement('canvas');logoCv.width=logoCv.height=256;const logoTex=new THREE.CanvasTexture(logoCv);logoTex.encoding=THREE.sRGBEncoding;
@@ -812,29 +841,31 @@ const logoMat=new THREE.MeshStandardMaterial({map:logoTex,roughness:0.3});
 const win=cyl(0.13,0.012,dark,0,0,face,cover,48);win.material=[dark,logoMat,dark];win.rotation.y=Math.PI;   // cap 1 faces out
 const ring=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.012,16,64),led);ring.position.set(0,0,face+0.006);cover.add(ring);
 const inner=new THREE.Group();podBody.add(inner);
-const bat=box(0.5,0.3,0.05,batM,0,0,-0.05,inner);
-const pcb=new THREE.Group();pcb.position.z=0.01;inner.add(pcb);
-const board=box(0.54,0.32,0.016,pcbM,0,0,0,pcb),mcu=box(0.12,0.12,0.02,chip,-0.13,0.04,0.018,pcb),imu=box(0.05,0.05,0.014,chip,0.05,0.09,0.015,pcb);
+const bat=box(0.48,0.24,0.05,batM,0,0,-0.048,inner);   // battery and board are sized to clear the tray's walls
+const pcb=new THREE.Group();pcb.position.z=-0.011;inner.add(pcb);
+const board=box(0.46,0.26,0.016,pcbM,0,0,0,pcb),mcu=box(0.12,0.12,0.02,chip,-0.13,0.04,0.018,pcb),imu=box(0.05,0.05,0.014,chip,0.05,0.09,0.015,pcb);
 const motor=cyl(0.06,0.03,metal,0.16,-0.03,0.023,pcb);
 // inside slide: each flashcard zooms the model onto its part, which pulses; parts get their own materials so only that one glows
 const focusObj=[mcu,imu,motor,bat,board],FZ=[5.4,6.8,5.4,3.4,3.1],INS_RY=9.9;let zT=0,rigZ=0,ox=0,oy=0;
-focusObj.forEach(o=>{o.material=o.material.clone();o.material.emissive=new THREE.Color(0xffffff);o.material.emissiveIntensity=0;});box(0.09,0.03,0.03,metal,0,-0.145,0.023,pcb);
-for(let i=0;i<8;i++)box(0.022,0.012,0.01,i%3?chip:metal,-0.02+(i%4)*0.035,-0.06-Math.floor(i/4)*0.03,0.013,pcb);
+focusObj.forEach(o=>{o.material=o.material.clone();o.material.emissive=new THREE.Color(0xffffff);o.material.emissiveIntensity=0;});box(0.09,0.03,0.03,metal,0,-0.11,0.023,pcb);
+for(let i=0;i<8;i++)box(0.022,0.012,0.01,i%3?chip:metal,-0.02+(i%4)*0.035,-0.05-Math.floor(i/4)*0.025,0.013,pcb);
 dev.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 const ripples=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.3,0.33,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.position.z=face+0.01;cover.add(m);return m;});
 const okGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x30d158,transparent:true,depthWrite:false,opacity:0}));okGlow.scale.set(0.9,0.9,0.9);okGlow.position.z=face+0.02;cover.add(okGlow);
 
 // labels: [object, local point, which state shows it]
-// ---- finale: the band bursts apart, the parts drift, then rush back and click together ----
-// mode 0: base + offset; 1: x,y from zero and z added (z is re-set every frame); 2: all added (re-set every frame)
-const FIN=[[tpuBand,0,[0,0.35,0.35],[1,0,0.3]],[tips[0],0,[0.5,-0.1,0.45],[0,0,1]],[tips[1],0,[-0.5,-0.1,0.45],[0,0,1]],
-  [podBody,2,[0,-0.35,0.9],[0.3,1,0]],[cover,1,[0.55,0.45,0.9],[1,0.2,0]],[pcb,1,[-0.75,0.25,0.6],[0.2,1,0.4]],[bat,1,[0.15,-0.6,0.4],[1,0,0.5]]]
-  .map(([o,mode,off,ax])=>({o,mode,off:new THREE.Vector3(...off),ax:new THREE.Vector3(...ax).normalize(),p0:o.position.clone(),q0:o.quaternion.clone()}));
-// how far apart the parts are: out (0.6-1.6 s), drifting (to 3.2 s), rushing back (to 3.85 s), a tiny over-press, the click
-const finK=f=>f<0.6?0:f<1.6?1-(1.6-f)**3:f<3.2?1:f<3.85?1-((f-3.2)/0.65)**3:f<4.35?-0.07*Math.sin(Math.PI*(f-3.85)/0.5):0;
+// ---- finale: the band comes apart along its assembly axis, the parts float, then stack back in order and click ----
+// every part keeps its own level in the stack along the pod's axis (out of the tray, off the back clips): outermost first going
+// out, innermost first coming back, swaying only once well clear of its neighbours, so nothing touches or passes through anything.
+// Coming back they swing in on curves so the click reads from the front; battery and board run straight for the last stretch into the tray.
+// [part, distance along the axis (pod units), starts out, starts back, lands, sway axis, sway size (rad), swing x, swing y, swing to the end]
+const FIN=[[podBody,0.3,0.6,3.2,3.85,[0,0,1],0.35,0,0,0],[cover,0.9,0.6,3.2,3.85,[1,0.6,0],0.14,0,0.32,1],[pcb,0.6,0.75,3.0,3.65,[0.6,1,0],0.14,-0.3,0,0],[bat,0.3,0.9,2.85,3.45,[1,-0.5,0],0.12,0.3,0,0]]
+  .map(([o,d,a,b,c,ax,amp,dx,dy,full])=>({o,d,a,b,c,amp,dx,dy,full,ax:new THREE.Vector3(...ax).normalize()}));
+const finE=(f,a,b,c)=>f<a?0:f<a+1?1-(a+1-f)**3:f<b?1:f<c?1-((f-b)/(c-b))**3:0;   // eases out, holds, then speeds back in
+const bandParts=[tpuBand,...tips],bandP0=bandParts.map(o=>o.position.clone()),bandDir=new THREE.Vector3(0,0,-0.375).applyQuaternion(pod.quaternion);   // the band backs straight off the clips
 const smooth01=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
-const qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),UPY=new THREE.Vector3(0,1,0);let endT0=-1,yaw0=0,yawF=0;
-const anchors=[[cover,new THREE.Vector3(0.3,0.15,0.03),'x'],[pcb,new THREE.Vector3(-0.1,0.16,0.02),'x'],[bat,new THREE.Vector3(-0.25,-0.1,0),'x'],[motor,new THREE.Vector3(0.03,0,0.07),'x'],
+let endT0=-1,yaw0=0,yawF=0,snapped=false;
+const anchors=[[cover,new THREE.Vector3(0.3,0.15,0.03),'x'],[pcb,new THREE.Vector3(-0.1,0.12,0.02),'x'],[bat,new THREE.Vector3(-0.22,-0.08,0),'x'],[motor,new THREE.Vector3(0.03,0,0.07),'x'],
   [zones[0],new THREE.Vector3(0,0,0),'z'],[zones[1],new THREE.Vector3(0,0,0),'z']];
 const lbls=anchors.map((_,i)=>$('l'+i));
 const v=new THREE.Vector3();
@@ -850,17 +881,18 @@ renderer.setAnimationLoop(()=>{
   if(innerWidth<900){tgt[0]=0;tgt[1]+=cur===END?-0.45:1.45;tgt[2]*=0.62;}  // phones: figure sits above the panel (the finale stays centred on the logo)
   if(cur===AUD&&shownVar==='kid')tgt[2]*=0.85;   // the kid is smaller
   const sway=reduce||cur===INS||cur===BLD?0:Math.sin(t*0.4)*0.12;
-  // finale: the parts fly apart where it stands, then it turns to the nearest angle that faces the pod (logo) to the camera, landing on the click
-  if(cur===END){if(endT0<0){endT0=t;yaw0=now[3]+oy+sway;yawF=yaw0+Math.atan2(Math.sin(Math.PI-yaw0),Math.cos(Math.PI-yaw0));}}else endT0=-1;
+  // finale: it turns halfway towards facing the camera while the parts spread (a three-quarter view shows every part),
+  // then the rest of the way to the nearest angle that faces the pod (logo) to the camera, landing on the click
+  if(cur===END){if(endT0<0){endT0=t;snapped=false;yaw0=now[3]+oy+sway;yawF=yaw0+Math.atan2(Math.sin(Math.PI-yaw0),Math.cos(Math.PI-yaw0));}}else endT0=-1;
   const f=cur===END?t-endT0:0;
-  if(cur===END)tgt[1]-=0.94*tgt[2]*(1-smooth01((f-2.4)/1.45));   // the parts fly apart lower down, then rise into the centre for the click
+  if(cur===END){const away=1-smooth01((f-2.4)/1.45);tgt[1]-=0.4*tgt[2]*away;tgt[0]+=1.06*tgt[2]*Math.sin((yaw0+yawF)/2)*away;}   // spread out lower and off to the side so it all fits, then into the centre
   if(cur===INS&&focusObj[decks[INS].step]){const narrow=innerWidth<900,sc=FZ[decks[INS].step]*(narrow?0.62:1),a=INS_RY,c=Math.cos(a),sn=Math.sin(a);
     v.set(0,0,0);focusObj[decks[INS].step].localToWorld(v);rig.worldToLocal(v);   // the part's spot inside the model
     tgt[2]=sc;tgt[3]=a;tgt[0]=(narrow?0:1.9)-(v.x*c+v.z*sn)*sc;tgt[1]=(narrow?1.3:-0.1)-v.y*sc;zT=-(-v.x*sn+v.z*c)*sc;}  // zT keeps the part at the camera's focal depth
   else zT=0;
   rigZ+=(zT-rigZ)*Math.min(1,dt*3.2);
   for(let k=0;k<tgt.length;k++)now[k]+=(tgt[k]-now[k])*Math.min(1,dt*(reduce?20:3.2));
-  if(cur===END&&f>2)now[1]=tgt[1];   // no easing lag, so the rise lands exactly on the click
+  if(cur===END&&f>2){now[0]=tgt[0];now[1]=tgt[1];}   // no easing lag, so it lands in the centre exactly on the click
   let tilt=now[5],buzz=false,pain=0;
   if(cur!==SOL&&K[cur][9]>0&&!reduce){const d=t%7,L=d<2.6?ease(d/2.6):d<5?1:d<6.4?1-ease((d-5)/1.4):0;tilt=now[5]*L;pain=now[8]*L;}
   else if(cur!==SOL)pain=now[8]*(tilt>0.2?1:0);
@@ -882,6 +914,7 @@ renderer.setAnimationLoop(()=>{
   if(cur===REV&&!reduce){if(revT<0)revT=t;const d=(t-revT)%8.5;let L=0;
     if(d<1.4)L=ease(d/1.4);else if(d<4.4)L=1;else if(d<5.6)L=1-ease((d-4.4)/1.2);
     tilt=L*0.38;pain=L;buzz=d>2.4&&d<4.4;} else revT=-1;
+  if(buzz&&!buzzNode)buzzOn();else if(!buzz&&buzzNode)buzzOff();   // the motor's hum plays whenever the band buzzes
   if(step!==lastStep){lastStep=step;stepCards.forEach((c,i)=>c.classList.toggle('live',i===step));}
   stepsEl.classList.toggle('focus',cur===SOL&&!solAuto&&solStep>=0&&ms>=manualUntil);
   const a1=tilt*0.35,a2=tilt*0.75,vis=Math.min(1,Math.max(0,now[6]));
@@ -897,13 +930,13 @@ renderer.setAnimationLoop(()=>{
   [0.1,0.8].forEach((s,i)=>{const [y,z]=spineAt(s,a1,a2,tilt,0.45);zones[i].position.set(0,y,z);});
   rig.position.set(now[0],now[1],rigZ);rig.scale.setScalar(Math.max(0.001,now[2]));rig.visible=now[2]>0.02;
   if(cur===BLD){ox+=0.35*dt;oy+=0.5*dt;}   // one turn about every 18 s (X) and 12.5 s (Y)
-  else if(cur===END){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.4-ox)*Math.min(1,dt*2);oy=yaw0+(yawF-yaw0)*smooth01((f-2.4)/1.45)-now[3]-sway;}   // 0.4 tilt: pod face-on, band seen from above
+  else if(cur===END){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.4-ox)*Math.min(1,dt*2);oy=yaw0+(yawF-yaw0)*(0.5*smooth01(f/1.8)+0.5*smooth01((f-2.4)/1.45))-now[3]-sway;}   // 0.4 tilt: pod face-on, band seen from above
   else if(cur===CUS){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.45-ox)*Math.min(1,dt*2);oy+=0.4*dt;}   // slow turntable, tilted to show the band
   else{ox=Math.atan2(Math.sin(ox),Math.cos(ox));oy=Math.atan2(Math.sin(oy),Math.cos(oy));ox-=ox*Math.min(1,dt*3);oy-=oy*Math.min(1,dt*3);}
   rig.rotation.x=ox;rig.rotation.y=now[3]+oy+sway;
   const zoomed=cur===INS&&decks[INS].step>=0;cover.visible=!zoomed;pcb.visible=!(zoomed&&decks[INS].step===3);
   focusObj.forEach((o,i)=>o.material.emissiveIntensity=cur===INS&&i===decks[INS].step?(i===4?0.12:0.35)*(1+Math.sin(t*4)):0);
-  const ex=now[4];inner.visible=ex>0.01;bat.position.z=-0.05+0.17*ex;pcb.position.z=0.01+0.33*ex;cover.position.z=0.075+0.48*ex;
+  const ex=now[4];inner.visible=ex>0.01;bat.position.z=-0.048+0.17*ex;pcb.position.z=-0.011+0.33*ex;cover.position.z=0.075+0.48*ex;
   const wantBand=cur===CUS?decks[CUS].step:0;if(wantBand!==shownBand){shownBand=wantBand;applyBand(wantBand);}
   const wantVar=cur===AUD?['worker','kid','doc'][decks[AUD].step]:'worker';   // audience cards: fade out, change outfit, fade in
   if(wantVar!==shownVar){fade=Math.max(0,fade-dt*4);if(fade===0){shownVar=wantVar;applyVar(wantVar);}}else fade=Math.min(1,fade+dt*4);
@@ -916,12 +949,13 @@ renderer.setAnimationLoop(()=>{
   okGlow.material.opacity=demo?(bad?0.9:Math.max(0,1-pain*1.6))*(0.7+0.15*Math.sin(t*(bad?8:2))):0;
   podBody.position.set(buzz&&!reduce?Math.sin(t*90)*0.008:0,buzz&&!reduce?Math.cos(t*77)*0.006:0,0);
   ripples.forEach((m,i)=>{if(!buzz){m.material.opacity=0;return;}const p=(t*1.4+i/3)%1;m.scale.setScalar(1+p*3);m.material.opacity=(1-p)*0.7;});
-  const kf=cur===END?finK(f):0,sw=Math.max(0,f-0.6)*1.1,sp=Math.max(0,f-0.6)*2.2;
-  FIN.forEach(P=>{vTmp.copy(P.off).applyAxisAngle(UPY,sw).multiplyScalar(kf);const o=P.o.position;
-    if(P.mode===0)o.copy(P.p0).add(vTmp);else if(P.mode===1){o.x=vTmp.x;o.y=vTmp.y;o.z+=vTmp.z;}else o.add(vTmp);
-    P.o.quaternion.copy(P.q0).multiply(qTmp.setFromAxisAngle(P.ax,sp*kf));});
-  if(Math.abs(kf)>0.001)inner.visible=true;
-  if(cur===END){const g=f-3.85;
+  let finOn=false;
+  FIN.forEach((P,i)=>{const e=cur===END?finE(f,P.a,P.b,P.c):0;if(e>0)finOn=true;P.o.position.z+=P.d*e;   // z was re-set above this frame
+    if(P.dx||P.dy){const u=(f-P.b)/(P.c-P.b),arc=cur!==END||u<=0||u>=1?0:Math.sin(Math.PI*(P.full?u:Math.min(1,u/0.8)));P.o.position.x=P.dx*arc;P.o.position.y=P.dy*arc;}
+    P.o.quaternion.setFromAxisAngle(P.ax,smooth01((e-0.45)/0.4)*P.amp*Math.sin(1.1*f+i*1.7));});      // sways only when well clear
+  const eb=cur===END?finE(f,0.6,3.2,3.85):0;bandParts.forEach((o,i)=>o.position.copy(bandP0[i]).addScaledVector(bandDir,eb));
+  if(finOn)inner.visible=true;
+  if(cur===END){const g=f-3.85;if(g>=0&&!snapped){snapped=true;snapSound();}
     if(g>0&&g<0.8){dev.scale.multiplyScalar(1+0.05*Math.sin(g/0.8*Math.PI*2)*Math.exp(-g*4));   // the click: a small spring bounce
       const p=g/0.8;ripples[0].scale.setScalar(1+p*4);ripples[0].material.opacity=(1-p)*0.9;}
     okGlow.material.color.setHex(0x30d158);okGlow.material.opacity=smooth01(g*3)*0.85;}
