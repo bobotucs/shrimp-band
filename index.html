@@ -155,7 +155,7 @@ isolation:isolate;backface-visibility:hidden;-webkit-backface-visibility:hidden;
 .deck.tall{min-height:380px}.deck.tall .fcard{min-height:330px}  /* equal heights so no card peeks out under the front one */
 .fcard .src{font-size:12px;color:#8a8a8a;margin-top:10px}
 /* title page: logo, name, one line; leaving it liquefies the page (SVG turbulence, Chrome/Edge/Firefox/Safari) */
-#title .logo{width:clamp(120px,16vw,190px);height:auto;display:block;margin:0 auto 26px}
+#title .logo,#end .logo{width:clamp(120px,16vw,190px);height:auto;display:block;margin:0 auto 26px}
 #title h1{margin-bottom:10px}
 nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24px;height:24px}
 .slide.melt{filter:url(#melt);transition:opacity .95s ease-in,visibility 0s .95s}
@@ -167,6 +167,23 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
 #gap .panel::before,.card::before,.causes div::before,.note::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15)}
 #gap .panel::after,.card::after,.causes div::after,.note::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:url(#liquid) blur(5px) saturate(160%)}
 .row .card ul.clean li{grid-template-columns:minmax(0,96px) minmax(0,1fr);padding:9px 0;font-size:14px}.row .card ul.clean li:first-child{border-top:0}
+/* pricing: each press highlights one volume, 1k then 10k then 100k, in the table and its margin tile */
+.ptable td,.ptable th{transition:background-color .35s,color .35s,opacity .35s}
+.ptable[class*="hl-"] td:nth-child(n+2),.ptable[class*="hl-"] th:nth-child(n+2){opacity:.4}
+.ptable.hl-1 td:nth-child(2),.ptable.hl-1 th:nth-child(2),.ptable.hl-2 td:nth-child(3),.ptable.hl-2 th:nth-child(3),
+.ptable.hl-3 td:nth-child(4),.ptable.hl-3 th:nth-child(4){opacity:1;background:rgba(255,255,255,.1);color:#fff}
+.vols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.vols .card{margin:0;transition:transform .45s var(--ease),opacity .45s var(--ease),background-color .45s}
+.vols em{font-style:normal;color:var(--mute);font-size:13px}
+.vols .big{font-size:clamp(34px,3.6vw,46px);margin:4px 0 2px}
+.vols .per{font:600 24px/1.1 var(--display);letter-spacing:-.02em;margin-top:8px}
+.vols p{margin:0;font-size:13px}
+.vols.focus .card:not(.live){opacity:.4;transform:scale(.95)}
+.vols .card.live{transform:scale(1.04);background:rgba(255,255,255,.09)}
+/* ending: after the parts click together, the logo and name fade up out of the dark */
+#end h1{margin-bottom:0}
+#end.on .panel>*{opacity:0;transform:scale(.92);filter:blur(10px);transition:opacity .9s ease-out,transform 1.3s var(--ease),filter .9s ease-out;transition-delay:calc(var(--i,0)*140ms)}
+#end.on.reveal .panel>*{opacity:1;transform:none;filter:blur(0)}
 @media(max-width:900px){
   .slide{align-items:flex-end;padding:20px 14px 60px}
   .panel,.wide .panel{max-width:none;width:100%;background:rgba(22,22,23,.78);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-radius:22px;padding:20px;margin-block:0}
@@ -174,7 +191,7 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
   .center{align-items:center}.center .panel{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   .lbl{display:none}
 }
-@media(max-width:600px){.steps,.calc,.causes{grid-template-columns:1fr}ul.clean li{grid-template-columns:1fr;gap:2px}.bar{grid-template-columns:80px minmax(0,1fr) 54px}nav b,nav .count{display:none}}
+@media(max-width:600px){.vols{grid-template-columns:1fr}.steps,.calc,.causes{grid-template-columns:1fr}ul.clean li{grid-template-columns:1fr;gap:2px}.bar{grid-template-columns:80px minmax(0,1fr) 54px}nav b,nav .count{display:none}}
 @media(prefers-reduced-transparency:reduce){nav,.hint,.lbl span{background:#161617;backdrop-filter:none;-webkit-backdrop-filter:none}nav .fs::after,nav button.l.on::after,.seg::after,.pill:not(.buzz)::after,.hint::after{backdrop-filter:none;-webkit-backdrop-filter:none}
   @media(max-width:900px){.panel,.wide .panel{background:#161617;backdrop-filter:none;-webkit-backdrop-filter:none}}}
 </style>
@@ -433,7 +450,7 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
         <article class="fcard"><em>3 / 3</em><h3>Physical therapists and chiropractors</h3><p class="what">Recommenders, not buyers</p><p>Patients trust their clinician more than any ad. A demo unit and leaflets in the clinic let them try it on, and it works as a reminder between visits of the posture work they're already doing.</p></article>
       </div>
     </div>
-    <p class="note">Why start with desk workers: they feel the problem daily, they can afford $99, and they're reachable online with tight targeting.</p>
+    <p class="note">Why start with desk workers: they feel the problem daily, they can afford $50, and they're reachable online with tight targeting.</p>
   </div>
 </section>
 
@@ -453,7 +470,7 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
           <tr><td>Upright GO 2</td><td>Adhesive patch or necklace</td><td class="n">~$99</td></tr>
           <tr><td>Lumo Lift</td><td>Magnetic clip (discontinued)</td><td class="n">—</td></tr>
           <tr><td>Braces and tape</td><td>Straps, passive, no feedback</td><td class="n">$10–50</td></tr>
-          <tr><td><b>Shrimp Band</b></td><td>Rests on the shoulders, no adhesive</td><td class="n"><b>$99</b></td></tr>
+          <tr><td><b>Shrimp Band</b></td><td>Rests on the shoulders, no adhesive</td><td class="n"><b>$50</b></td></tr>
         </tbody>
       </table>
     </div>
@@ -463,32 +480,24 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
 <section class="slide wide" data-ch="Pricing" data-k="2.0,0.4,0.8,13.2,0,0,0,1,0,0">
   <div class="panel">
     <p class="kicker">Pricing</p>
-    <h2>$99, with room to stay profitable.</h2>
+    <h2>$50, with room to stay profitable.</h2>
     <div class="card">
-      <table>
+      <table class="ptable">
         <thead><tr><th>Cost per unit</th><th class="n">1k</th><th class="n">10k</th><th class="n">100k</th></tr></thead>
         <tbody>
-          <tr><td>Chip, sensor, motor, battery, charger</td><td class="n">$14.40</td><td class="n">$11.10</td><td class="n">$8.50</td></tr>
-          <tr><td>Circuit board and assembly</td><td class="n">$3.00</td><td class="n">$2.50</td><td class="n">$2.00</td></tr>
-          <tr><td>Molded shell</td><td class="n">$5.00</td><td class="n">$3.00</td><td class="n">$2.00</td></tr>
-          <tr><td>Assembly, test, packaging, logistics</td><td class="n">$8.50</td><td class="n">$5.00</td><td class="n">$3.00</td></tr>
-          <tr class="tot"><td>Total</td><td class="n">$30.90</td><td class="n">$21.60</td><td class="n">$15.50</td></tr>
+          <tr><td>Chip, sensor, motor, battery, charger</td><td class="n">$7.20</td><td class="n">$5.55</td><td class="n">$4.25</td></tr>
+          <tr><td>Circuit board and assembly</td><td class="n">$1.50</td><td class="n">$1.25</td><td class="n">$1.00</td></tr>
+          <tr><td>Molded shell</td><td class="n">$2.50</td><td class="n">$1.50</td><td class="n">$1.00</td></tr>
+          <tr><td>Assembly, test, packaging, logistics</td><td class="n">$4.25</td><td class="n">$2.50</td><td class="n">$1.50</td></tr>
+          <tr class="tot"><td>Total</td><td class="n">$15.45</td><td class="n">$10.80</td><td class="n">$7.75</td></tr>
         </tbody>
       </table>
-      <p class="src">Line items from our research report (its printed totals were slightly low; these are the corrected sums).</p>
+      <p class="src">Illustrative costs for this project, not supplier quotes.</p>
     </div>
-    <div class="card">
-      <h3>Margin calculator</h3>
-      <div class="calc">
-        <div><label for="price" class="mute" style="font-size:14px">Retail price <b id="pv" style="color:#fff">$99</b></label><input id="price" type="range" min="59" max="149" value="99"></div>
-        <div class="seg" role="group" aria-label="Volume" id="vol"><button type="button" aria-pressed="true" data-v="30.9">1k units</button><button type="button" aria-pressed="false" data-v="21.6">10k</button><button type="button" aria-pressed="false" data-v="15.5">100k</button></div>
-      </div>
-      <div class="seg" role="group" aria-label="Channel" id="chan" style="margin-top:12px"><button type="button" aria-pressed="true" data-c="1">Our website</button><button type="button" aria-pressed="false" data-c="0.5">Retail / wholesale</button></div>
-      <div class="row" style="margin-top:14px">
-        <div><div class="big" id="mp">69%</div><p class="mute">gross margin</p></div>
-        <div><div class="big" id="md">$68.10</div><p class="mute" id="mtxt">profit per unit before marketing</p></div>
-      </div>
-      <p class="src">Retail assumes the store keeps about half the shelf price. Excludes ads, returns and one-time costs.</p>
+    <div class="vols" id="vols">
+      <div class="card"><em>1k units</em><div class="big">69%</div><p class="mute">gross margin</p><div class="per">$34.55</div><p class="mute">profit per unit</p></div>
+      <div class="card"><em>10k units</em><div class="big">78%</div><p class="mute">gross margin</p><div class="per">$39.20</div><p class="mute">profit per unit</p></div>
+      <div class="card"><em>100k units</em><div class="big">85%</div><p class="mute">gross margin</p><div class="per">$42.25</div><p class="mute">profit per unit</p></div>
     </div>
   </div>
 </section>
@@ -504,29 +513,6 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
       <li><b>Keep them wearing it</b><span>Most wearables get abandoned. Streaks, weekly posture scores and quiet modes fight the drop-off.</span></li>
     </ul>
     <p class="note">What we will and won't say: "helps you notice and fix your posture", never "cures back pain".</p>
-  </div>
-</section>
-
-<section class="slide" data-ch="Roadmap" data-k="1.75,0.7,0.34,14.9,0,0,1,1,0,0">
-  <div class="panel">
-    <p class="kicker">Roadmap and the ask</p>
-    <h2>From prototype to launch in about 15 months.</h2>
-    <div class="timeline">
-      <div><b>Months 0–6</b><span>Working prototype and app; slouch detection tested against a protractor.</span></div>
-      <div><b>6–9</b><span>10–20 alpha users test comfort and false alarms.</span></div>
-      <div><b>9–12</b><span>100-unit pilot run and a small user study.</span></div>
-      <div><b>12–15</b><span>FCC and CE certification, battery safety paperwork.</span></div>
-      <div><b>15+</b><span>Launch online, then through clinics.</span></div>
-    </div>
-    <div class="card">
-      <h3>Where the money goes</h3>
-      <div class="bars">
-        <div class="bar"><span>Molds</span><div class="t"><i style="--w:100%"></i></div><b>$30–50k</b></div>
-        <div class="bar"><span>Certification</span><div class="t"><i style="--w:60%"></i></div><b>$20–30k</b></div>
-        <div class="bar"><span>Board spins</span><div class="t"><i style="--w:40%"></i></div><b>$6–20k</b></div>
-      </div>
-      <p class="src">Ranges from our research report. Bars show the top of each range. Ask amount still to be set.</p>
-    </div>
   </div>
 </section>
 
@@ -552,7 +538,13 @@ nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b img{width:24p
           <li><b>Advisor</b><span>A physical therapist to keep our claims honest.</span></li>
         </ul></div>
     </div>
-    <p class="src">Funding range adds up the roadmap's estimates: molds $30–50k, certification $20–30k, board spins $6–20k.</p>
+    <p class="src">Funding range adds up our estimates: molds $30–50k, certification $20–30k, board spins $6–20k.</p>
+  </div>
+</section>
+<section class="slide center" id="end" data-ch="End" data-k="0,1.27,1.25,15.71,0,0,0,1,0,0">
+  <div class="panel">
+    <img class="logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Shrimp Band logo">
+    <h1>Shrimp Band</h1>
   </div>
 </section>
 <p class="err" id="err" hidden>The 3D model could not load.</p>
@@ -565,7 +557,11 @@ const slides=[...document.querySelectorAll('.slide')];
 const K=slides.map(s=>s.dataset.k.split(',').map(Number));
 const SOL=slides.findIndex(s=>s.id==='solution');
 const stepsEl=document.querySelector('#solution .steps'),stepCards=[...stepsEl.children];let solT=-1,lastStep=-2,solStep=-1,solAuto=false,solL=0;
-const INS=slides.findIndex(s=>s.dataset.ch==='Inside'),BLD=slides.findIndex(s=>s.dataset.ch==='Build'),AUD=slides.findIndex(s=>s.dataset.ch==='Audience'),CUS=slides.findIndex(s=>s.dataset.ch==='Customize');
+const INS=slides.findIndex(s=>s.dataset.ch==='Inside'),BLD=slides.findIndex(s=>s.dataset.ch==='Build'),AUD=slides.findIndex(s=>s.dataset.ch==='Audience'),CUS=slides.findIndex(s=>s.dataset.ch==='Customize'),
+  PRC=slides.findIndex(s=>s.dataset.ch==='Pricing'),REV=slides.findIndex(s=>s.dataset.ch==='Solution'),END=slides.findIndex(s=>s.dataset.ch==='End');
+// pricing: presses highlight 1k, then 10k, then 100k; the next press moves on
+const ptable=document.querySelector('.ptable'),volsEl=$('vols'),volCards=[...volsEl.children];let prcStep=-1,revT=-1;
+function showPrice(){ptable.className='ptable'+(prcStep>=0?' hl-'+(prcStep+1):'');volCards.forEach((c,i)=>c.classList.toggle('live',i===prcStep));volsEl.classList.toggle('focus',prcStep>=0);}
 // flashcard decks (Inside, Build): the front card shows, earlier cards flipped away, later ones stacked behind
 const decks={};slides.forEach((s,i)=>{const d=s.querySelector('.deck');if(d)decks[i]={cards:[...d.children],step:0};});
 function showDeck(D){D.cards.forEach((c,i)=>{const r=i-D.step,k=Math.min(r,2);
@@ -575,6 +571,8 @@ Object.values(decks).forEach(showDeck);
 // on the how-it-works slide, presses walk steps 1-4 first; the fourth starts the loop, the next press leaves
 function advance(dir){
   const D=decks[cur];if(D){if(dir>0&&D.step<D.cards.length-1){D.step++;showDeck(D);return;}if(dir<0&&D.step>0){D.step--;showDeck(D);return;}}
+  if(cur===PRC){if(dir>0&&prcStep<2){prcStep++;showPrice();return;}if(dir<0&&prcStep>=0){prcStep--;showPrice();return;}}
+  if(dir>0&&cur===slides.length-1)return;   // the last slide stays put
   if(cur===SOL&&!solAuto&&dir>0){solStep++;if(solStep===3){solAuto=true;solT=-2;}return;}
   if(cur===SOL&&dir<0&&solStep>=0){solStep--;solAuto=false;return;}
   go(cur+dir);
@@ -599,9 +597,10 @@ function go(n){
   n=Math.max(0,Math.min(slides.length-1,n));
   if(n!==cur&&(cur===0||n===0))liquefy(slides[0],cur===0);
   if(decks[n]&&n!==cur){decks[n].step=n>cur?0:decks[n].cards.length-1;showDeck(decks[n]);}  // arriving going back: last card
+  if(n===PRC&&n!==cur){prcStep=n>cur?-1:2;showPrice();}
   if(n===SOL&&n!==cur){const fwd=n>cur;solStep=fwd?-1:3;solAuto=!fwd;solT=-1;solL=0;}  // arriving going back: steps already done
   document.body.classList.toggle('back',n<cur);slides[cur].classList.remove('on');cur=n;
-  const nx=slides[cur];nx.classList.add('prep');void nx.offsetWidth;nx.classList.remove('prep');nx.classList.add('on');  // start below (or above, going back), then riseslides[cur].scrollTop=0;
+  const nx=slides[cur];nx.classList.add('prep');void nx.offsetWidth;nx.classList.remove('prep');nx.classList.add('on');nx.scrollTop=0;  // start below (or above, going back), then rise
   $('count').textContent=`${cur+1} / ${slides.length}`;$('prog').style.width=((cur+1)/slides.length*100)+'%';
   chBtns.forEach(b=>b.classList.toggle('on',b.textContent===slides[cur].dataset.ch));
   history.replaceState(null,'','#slide-'+(cur+1));
@@ -626,7 +625,7 @@ addEventListener('pointermove',e=>{if(px===null)return;moved+=Math.abs(e.clientX
 addEventListener('pointerup',e=>{const tap=px!==null&&moved<8;px=null;
   if(!tap||e.target.closest('a,button,input,label,.seg,nav'))return;
   advance(e.clientX<innerWidth*0.2?-1:1);});
-$('brand').querySelector('img').src=document.querySelector('#title .logo').src;
+$('brand').querySelector('img').src=document.querySelector('#end .logo').src=document.querySelector('#title .logo').src;
 $('brand').onclick=e=>{e.stopPropagation();go(0);};
 $('fs').onclick=e=>{e.stopPropagation();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});};
 document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
@@ -634,14 +633,6 @@ const start=/^#slide-(\d+)$/.exec(location.hash);
 slides[0].classList.add('on');go(start?+start[1]-1:0);
 addEventListener('hashchange',()=>{const m=/^#slide-(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==cur)go(+m[1]-1);});
 
-// ---- pricing calculator ----
-const seg=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b);calc();});
-let cost=30.9,share=1;
-seg('vol',b=>cost=+b.dataset.v);seg('chan',b=>share=+b.dataset.c);
-function calc(){const p=+$('price').value,rev=p*share,m=rev-cost;
-  $('pv').textContent='$'+p;$('mp').textContent=Math.round(m/rev*100)+'%';$('md').textContent=(m<0?'-$':'$')+Math.abs(m).toFixed(2);
-  $('mtxt').textContent=share<1?`profit per unit (we receive $${rev.toFixed(2)})`:'profit per unit before marketing';}
-$('price').oninput=calc;calc();
 
 // ---- solution demo: slider or automatic loop ----
 let lean=0,held=0,manualUntil=0;
@@ -834,6 +825,15 @@ const ripples=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.3
 const okGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x30d158,transparent:true,depthWrite:false,opacity:0}));okGlow.scale.set(0.9,0.9,0.9);okGlow.position.z=face+0.02;cover.add(okGlow);
 
 // labels: [object, local point, which state shows it]
+// ---- finale: the band bursts apart, the parts drift, then rush back and click together ----
+// mode 0: base + offset; 1: x,y from zero and z added (z is re-set every frame); 2: all added (re-set every frame)
+const FIN=[[tpuBand,0,[0,0.35,0.35],[1,0,0.3]],[tips[0],0,[0.5,-0.1,0.45],[0,0,1]],[tips[1],0,[-0.5,-0.1,0.45],[0,0,1]],
+  [podBody,2,[0,-0.35,0.9],[0.3,1,0]],[cover,1,[0.55,0.45,0.9],[1,0.2,0]],[pcb,1,[-0.75,0.25,0.6],[0.2,1,0.4]],[bat,1,[0.15,-0.6,0.4],[1,0,0.5]]]
+  .map(([o,mode,off,ax])=>({o,mode,off:new THREE.Vector3(...off),ax:new THREE.Vector3(...ax).normalize(),p0:o.position.clone(),q0:o.quaternion.clone()}));
+// how far apart the parts are: out (0.6-1.6 s), drifting (to 3.2 s), rushing back (to 3.85 s), a tiny over-press, the click
+const finK=f=>f<0.6?0:f<1.6?1-(1.6-f)**3:f<3.2?1:f<3.85?1-((f-3.2)/0.65)**3:f<4.35?-0.07*Math.sin(Math.PI*(f-3.85)/0.5):0;
+const smooth01=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+const qTmp=new THREE.Quaternion(),vTmp=new THREE.Vector3(),UPY=new THREE.Vector3(0,1,0);let endT0=-1,yaw0=0,yawF=0;
 const anchors=[[cover,new THREE.Vector3(0.3,0.15,0.03),'x'],[pcb,new THREE.Vector3(-0.1,0.16,0.02),'x'],[bat,new THREE.Vector3(-0.25,-0.1,0),'x'],[motor,new THREE.Vector3(0.03,0,0.07),'x'],
   [zones[0],new THREE.Vector3(0,0,0),'z'],[zones[1],new THREE.Vector3(0,0,0),'z']];
 const lbls=anchors.map((_,i)=>$('l'+i));
@@ -847,14 +847,20 @@ const ease=x=>x<0.5?2*x*x:1-(-2*x+2)**2/2;
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime,ms=performance.now();
   const tgt=K[cur].slice();
-  if(innerWidth<900){tgt[0]=0;tgt[1]+=1.45;tgt[2]*=0.62;}  // phones: figure sits above the panel
+  if(innerWidth<900){tgt[0]=0;tgt[1]+=cur===END?-0.45:1.45;tgt[2]*=0.62;}  // phones: figure sits above the panel (the finale stays centred on the logo)
   if(cur===AUD&&shownVar==='kid')tgt[2]*=0.85;   // the kid is smaller
+  const sway=reduce||cur===INS||cur===BLD?0:Math.sin(t*0.4)*0.12;
+  // finale: the parts fly apart where it stands, then it turns to the nearest angle that faces the pod (logo) to the camera, landing on the click
+  if(cur===END){if(endT0<0){endT0=t;yaw0=now[3]+oy+sway;yawF=yaw0+Math.atan2(Math.sin(Math.PI-yaw0),Math.cos(Math.PI-yaw0));}}else endT0=-1;
+  const f=cur===END?t-endT0:0;
+  if(cur===END)tgt[1]-=0.94*tgt[2]*(1-smooth01((f-2.4)/1.45));   // the parts fly apart lower down, then rise into the centre for the click
   if(cur===INS&&focusObj[decks[INS].step]){const narrow=innerWidth<900,sc=FZ[decks[INS].step]*(narrow?0.62:1),a=INS_RY,c=Math.cos(a),sn=Math.sin(a);
     v.set(0,0,0);focusObj[decks[INS].step].localToWorld(v);rig.worldToLocal(v);   // the part's spot inside the model
     tgt[2]=sc;tgt[3]=a;tgt[0]=(narrow?0:1.9)-(v.x*c+v.z*sn)*sc;tgt[1]=(narrow?1.3:-0.1)-v.y*sc;zT=-(-v.x*sn+v.z*c)*sc;}  // zT keeps the part at the camera's focal depth
   else zT=0;
   rigZ+=(zT-rigZ)*Math.min(1,dt*3.2);
   for(let k=0;k<tgt.length;k++)now[k]+=(tgt[k]-now[k])*Math.min(1,dt*(reduce?20:3.2));
+  if(cur===END&&f>2)now[1]=tgt[1];   // no easing lag, so the rise lands exactly on the click
   let tilt=now[5],buzz=false,pain=0;
   if(cur!==SOL&&K[cur][9]>0&&!reduce){const d=t%7,L=d<2.6?ease(d/2.6):d<5?1:d<6.4?1-ease((d-5)/1.4):0;tilt=now[5]*L;pain=now[8]*L;}
   else if(cur!==SOL)pain=now[8]*(tilt>0.2?1:0);
@@ -872,6 +878,10 @@ renderer.setAnimationLoop(()=>{
     else{step=solStep;solL+=([0,0,0.7,1][solStep+1]-solL)*Math.min(1,dt*3.5);   // steps by hand: ease to each step's pose
       tilt=solL*0.38;pain=solL;status(false,['Upright · good posture','Leaning forward…','Still slouching · counting down','Slouch detected · buzzing'][Math.max(0,solStep)]);}
   } else solT=-1;
+  // solution reveal: he slouches, the band turns red, buzzes, and he sits back up (8.5 s loop)
+  if(cur===REV&&!reduce){if(revT<0)revT=t;const d=(t-revT)%8.5;let L=0;
+    if(d<1.4)L=ease(d/1.4);else if(d<4.4)L=1;else if(d<5.6)L=1-ease((d-4.4)/1.2);
+    tilt=L*0.38;pain=L;buzz=d>2.4&&d<4.4;} else revT=-1;
   if(step!==lastStep){lastStep=step;stepCards.forEach((c,i)=>c.classList.toggle('live',i===step));}
   stepsEl.classList.toggle('focus',cur===SOL&&!solAuto&&solStep>=0&&ms>=manualUntil);
   const a1=tilt*0.35,a2=tilt*0.75,vis=Math.min(1,Math.max(0,now[6]));
@@ -887,9 +897,10 @@ renderer.setAnimationLoop(()=>{
   [0.1,0.8].forEach((s,i)=>{const [y,z]=spineAt(s,a1,a2,tilt,0.45);zones[i].position.set(0,y,z);});
   rig.position.set(now[0],now[1],rigZ);rig.scale.setScalar(Math.max(0.001,now[2]));rig.visible=now[2]>0.02;
   if(cur===BLD){ox+=0.35*dt;oy+=0.5*dt;}   // one turn about every 18 s (X) and 12.5 s (Y)
+  else if(cur===END){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.4-ox)*Math.min(1,dt*2);oy=yaw0+(yawF-yaw0)*smooth01((f-2.4)/1.45)-now[3]-sway;}   // 0.4 tilt: pod face-on, band seen from above
   else if(cur===CUS){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.45-ox)*Math.min(1,dt*2);oy+=0.4*dt;}   // slow turntable, tilted to show the band
   else{ox=Math.atan2(Math.sin(ox),Math.cos(ox));oy=Math.atan2(Math.sin(oy),Math.cos(oy));ox-=ox*Math.min(1,dt*3);oy-=oy*Math.min(1,dt*3);}
-  rig.rotation.x=ox;rig.rotation.y=now[3]+oy+(reduce||cur===INS||cur===BLD?0:Math.sin(t*0.4)*0.12);
+  rig.rotation.x=ox;rig.rotation.y=now[3]+oy+sway;
   const zoomed=cur===INS&&decks[INS].step>=0;cover.visible=!zoomed;pcb.visible=!(zoomed&&decks[INS].step===3);
   focusObj.forEach((o,i)=>o.material.emissiveIntensity=cur===INS&&i===decks[INS].step?(i===4?0.12:0.35)*(1+Math.sin(t*4)):0);
   const ex=now[4];inner.visible=ex>0.01;bat.position.z=-0.05+0.17*ex;pcb.position.z=0.01+0.33*ex;cover.position.z=0.075+0.48*ex;
@@ -900,10 +911,22 @@ renderer.setAnimationLoop(()=>{
   figMats.forEach(m=>m.opacity=vis*fade);wearer.visible=lowerTorso.visible=world.visible=arms.visible=vis>0.02;
   dev.scale.setScalar(Math.max(0.001,now[7]));dev.visible=now[7]>0.02;
   zones.forEach((z,i)=>z.material.opacity=pain*(0.75+0.25*Math.sin(t*3+i)));
-  const bad=cur===SOL&&pain>0.5;led.color.setHex(bad?0xff3b30:0x30d158);led.emissive.copy(led.color);led.emissiveIntensity=buzz?1.6+Math.sin(t*30):1.4;
-  okGlow.material.opacity=cur===SOL?Math.max(0,1-pain*1.6)*(0.7+0.15*Math.sin(t*2)):0;
+  const demo=cur===SOL||cur===REV,bad=demo&&pain>0.5;led.color.setHex(bad?0xff3b30:0x30d158);led.emissive.copy(led.color);led.emissiveIntensity=buzz?1.6+Math.sin(t*30):1.4;
+  okGlow.material.color.setHex(bad?0xff3b30:0x30d158);   // the pod's halo: red while slouching, green when upright
+  okGlow.material.opacity=demo?(bad?0.9:Math.max(0,1-pain*1.6))*(0.7+0.15*Math.sin(t*(bad?8:2))):0;
   podBody.position.set(buzz&&!reduce?Math.sin(t*90)*0.008:0,buzz&&!reduce?Math.cos(t*77)*0.006:0,0);
   ripples.forEach((m,i)=>{if(!buzz){m.material.opacity=0;return;}const p=(t*1.4+i/3)%1;m.scale.setScalar(1+p*3);m.material.opacity=(1-p)*0.7;});
+  const kf=cur===END?finK(f):0,sw=Math.max(0,f-0.6)*1.1,sp=Math.max(0,f-0.6)*2.2;
+  FIN.forEach(P=>{vTmp.copy(P.off).applyAxisAngle(UPY,sw).multiplyScalar(kf);const o=P.o.position;
+    if(P.mode===0)o.copy(P.p0).add(vTmp);else if(P.mode===1){o.x=vTmp.x;o.y=vTmp.y;o.z+=vTmp.z;}else o.add(vTmp);
+    P.o.quaternion.copy(P.q0).multiply(qTmp.setFromAxisAngle(P.ax,sp*kf));});
+  if(Math.abs(kf)>0.001)inner.visible=true;
+  if(cur===END){const g=f-3.85;
+    if(g>0&&g<0.8){dev.scale.multiplyScalar(1+0.05*Math.sin(g/0.8*Math.PI*2)*Math.exp(-g*4));   // the click: a small spring bounce
+      const p=g/0.8;ripples[0].scale.setScalar(1+p*4);ripples[0].material.opacity=(1-p)*0.9;}
+    okGlow.material.color.setHex(0x30d158);okGlow.material.opacity=smooth01(g*3)*0.85;}
+  stage.style.opacity=cur===END?String(1-smooth01((f-4.6)/1.2)):'';   // the 3D fades out...
+  slides[END].classList.toggle('reveal',cur===END&&f>4.8);              // ...and the logo fades in
   renderer.render(scene,camera);
   anchors.forEach(([o,p,kind],i)=>{v.copy(p);o.localToWorld(v);v.project(camera);
     const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;lbls[i].style.transform=`translate(${x-4}px,${y-12}px)`;
