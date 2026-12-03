@@ -617,10 +617,49 @@ function buzzOn(){if(!AC||buzzNode)return;const t=AC.currentTime,o=AC.createOsci
   o.connect(lp).connect(am).connect(g).connect(master);o.start(t);lfo.start(t);buzzNode={o,lfo,g};}
 function buzzOff(){if(!buzzNode)return;const {o,lfo,g}=buzzNode,t=AC.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0.0001,t,0.03);o.stop(t+0.25);lfo.stop(t+0.25);buzzNode=null;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)buzzOff();});
+// ---- bubble burst: leaving the title, a swarm of cartoon bubbles rushes up over the whole screen ----
+let burstRaf=0;
+function bubbleBurst(){
+  const old=document.getElementById('burst');if(old){cancelAnimationFrame(burstRaf);old.remove();}
+  const cv=document.createElement('canvas');cv.id='burst';
+  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none';
+  document.body.appendChild(cv);
+  const ctx=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+  let W=0,H=0;const size=()=>{W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};size();
+  const S=Math.min(W,H),B=[];
+  for(let i=0;i<170;i++){
+    const big=Math.random()<0.18,r=big?S*(0.06+Math.random()*0.09):S*(0.008+Math.random()*0.04);
+    B.push({x:Math.random()*W,y0:H+r+Math.random()*H*0.9,r,
+      v:H*(0.95+Math.random()*0.55)*(0.85+r/S*2.2),            // bigger bubbles are closer, so they move faster
+      f:3+Math.random()*4,ph:Math.random()*6.28,a:r*(0.25+Math.random()*0.4)});
+  }
+  B.sort((a,b)=>a.r-b.r);                                         // small ones behind
+  const draw=t=>{
+    ctx.clearRect(0,0,W,H);let alive=0;
+    const wash=Math.max(0,Math.sin(Math.min(1,t/1.7)*Math.PI))*0.28;   // a quick blue underwater tint in the middle
+    if(wash>0.002){ctx.fillStyle=`rgba(40,120,200,${wash})`;ctx.fillRect(0,0,W,H);}
+    for(const b of B){
+      const y=b.y0-b.v*t;if(y<-b.r*1.2)continue;alive++;if(y>H+b.r*1.2)continue;
+      const x=b.x+Math.sin(t*b.f+b.ph)*b.a,r=b.r*(1+0.05*Math.sin(t*b.f*1.7+b.ph));
+      const g=ctx.createRadialGradient(x-r*0.25,y-r*0.3,r*0.1,x,y,r);
+      g.addColorStop(0,'rgba(200,235,255,0.05)');g.addColorStop(0.75,'rgba(150,210,255,0.16)');g.addColorStop(1,'rgba(220,245,255,0.55)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();
+      ctx.lineWidth=Math.max(1,r*0.06);ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.stroke();
+      ctx.lineWidth=Math.max(1.2,r*0.11);ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineCap='round';
+      ctx.beginPath();ctx.arc(x,y,r*0.68,3.6,4.5);ctx.stroke();                     // shine
+      if(r>8){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.beginPath();ctx.arc(x+r*0.42,y+r*0.4,r*0.08,0,6.2832);ctx.fill();}
+    }
+    return alive>0&&t<3;
+  };
+  let t0=-1;
+  const step=ts=>{if(t0<0)t0=ts;if(draw((ts-t0)/1000))burstRaf=requestAnimationFrame(step);else cv.remove();};
+  burstRaf=requestAnimationFrame(step);
+}
 function go(n){
   n=Math.max(0,Math.min(slides.length-1,n));
   if(n!==cur&&(cur===0||n===0))liquefy(slides[0],cur===0);
   if(n!==cur&&cur===0)bubbles();   // the title melts away with a bubbly sound
+  if(n>cur&&cur===0)bubbleBurst(); // ...and a rush of bubbles, only on the way in
   if(decks[n]&&n!==cur){decks[n].step=n>cur?0:decks[n].cards.length-1;showDeck(decks[n]);}  // arriving going back: last card
   if(n===PRC&&n!==cur){prcStep=n>cur?-1:2;showPrice();}
   if(n===SOL&&n!==cur){const fwd=n>cur;solStep=fwd?-1:3;solAuto=!fwd;solT=-1;solL=0;}  // arriving going back: steps already done
