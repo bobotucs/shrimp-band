@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posture Neckband Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: investor pitch, keynote calm — direct, honest about evidence, numbers with sources.
+   IDEA: an Apple-style keynote: space, any key or a tap moves on; one 3D stage persists behind every slide.
+   PICTURE: problem slides show a seated mannequin hunched over a laptop, spine and pain zones glowing; the product is revealed later.
+   COLOUR and TYPE: pure black, white, Apple greys; SF Pro where installed, Inter elsewhere; tracking tightens as type grows.
+   LAYOUT: one idea per slide, text left, figure right; frosted chrome floats above; panel over the figure under 900px. */
+:root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mute:#86868b;--line:rgba(255,255,255,.1);--card:#161617;--hi:#fff;
+--ease:cubic-bezier(.32,.72,0,1);--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--sans);letter-spacing:-.01em;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;z-index:0}
+#stage canvas{width:100%;height:100%;display:block}
+/* frosted chrome: content shows through, no hard divider */
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:14px;padding:0 max(3vw,14px);height:52px;
+background:rgba(22,22,23,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+nav b{font:600 17px var(--display);letter-spacing:-.02em;flex:none}
+nav .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav button.l{font:400 14px var(--sans);letter-spacing:-.005em;color:var(--mute);background:none;border:0;padding:8px 11px;border-radius:999px;white-space:nowrap;cursor:pointer;flex:none;min-height:36px;transition:color .2s,background-color .2s}
+nav button.l:hover{color:var(--hi)}nav button.l.on{color:var(--hi);background:rgba(255,255,255,.12)}
+nav .count{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+nav .fs{flex:none;font:500 13px var(--sans);color:var(--ink);background:rgba(255,255,255,.12);border:0;border-radius:999px;min-height:34px;padding:0 14px;cursor:pointer}
+button{transition:transform .1s ease-out}button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+#prog{position:absolute;left:0;bottom:0;height:2px;background:var(--hi);width:0;transition:width .6s var(--ease)}
+/* slides, keynote-style depth: the old slide sinks back and blurs away; the new one's blocks come forward
+   out of soft focus with a slight tilt, then settle flat and sharp one after another (mirrored going back) */
+.slide{position:fixed;inset:52px 0 0;z-index:1;display:flex;align-items:center;padding:16px max(5vw,20px) 50px;overflow-y:auto;
+opacity:0;visibility:hidden;transition:opacity .35s ease-out,visibility 0s .35s}
+.slide.on{opacity:1;visibility:visible;transition:none}
+.panel{perspective:1200px}
+.panel>*{opacity:0;transform:translateY(var(--out,-10px)) scale(.94);filter:blur(6px);transform-origin:50% 100%;
+transition:opacity .3s ease-in,transform .35s ease-in,filter .3s ease-in}
+.slide.prep .panel>*{transform:translateY(var(--in,26px)) scale(1.05) rotateX(14deg);filter:blur(8px);transition:none}
+body.back{--out:10px;--in:-26px}
+.slide.on .panel>*{opacity:1;transform:none;filter:blur(0);transition:opacity .5s ease-out,transform .9s var(--ease),filter .6s ease-out;transition-delay:calc(.22s + var(--i,0)*80ms)}
+.panel{max-width:560px;margin-block:auto}
+.wide .panel{max-width:680px}
+.center{justify-content:center;text-align:center}.center .panel{max-width:920px}
+h1{font:700 clamp(44px,6.4vw,88px)/1.02 var(--display);margin:0 0 20px;text-wrap:balance;letter-spacing:-.035em}
+h2{font:700 clamp(32px,4vw,52px)/1.06 var(--display);margin:0 0 16px;text-wrap:balance;letter-spacing:-.028em}
+h3{font:600 21px/1.24 var(--display);margin:0 0 4px;letter-spacing:-.015em}
+.kicker{color:var(--mute);font:600 17px var(--sans);letter-spacing:-.01em;margin:0 0 10px}
+.lead{font-size:21px;line-height:1.42;letter-spacing:-.018em;color:#a1a1a6;margin:0 0 22px;max-width:58ch}
+.lead b,.lead strong{color:var(--ink);font-weight:600}
+.center .lead{margin-inline:auto}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.src{font-size:12px;letter-spacing:0;color:#6e6e73;margin-top:8px}
+.src a{color:#a1a1a6;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:2px}
+.card{background:var(--card);border-radius:18px;padding:16px 20px;margin:0 0 12px}
+.big{font:700 clamp(40px,5vw,64px)/1 var(--display);letter-spacing:-.04em}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 200px}
+.bars{display:grid;gap:8px;margin:10px 0 4px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 62px;align-items:center;gap:10px;font-size:14px;letter-spacing:-.005em}
+.bar span:first-child{color:var(--mute)}
+.bar .t{height:20px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--hi);border-radius:6px;transition:width 1.1s var(--ease) .55s}
+.bar .t i.g{background:#6e6e73}
+.on .bar .t i{width:var(--w)}
+.bar b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--hi);margin-right:6px;vertical-align:-1px}.legend i.g{background:#6e6e73}
+.split{height:28px;display:flex;border-radius:8px;overflow:hidden;margin:10px 0 8px;background:rgba(255,255,255,.1)}
+.split i{display:block;height:100%;background:#fff;width:0;transition:width 1.1s var(--ease) .55s}.on .split i{width:var(--w)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.steps .card{margin:0}
+.steps p{font-size:15px;color:#a1a1a6;margin:0}
+.steps em{font-style:normal;color:var(--mute);font-size:13px;display:block;margin-bottom:4px}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:14px;font-size:15px}
+ul.clean li b{font-weight:600}
+ul.clean li span{color:#a1a1a6}
+.try{display:grid;gap:10px}
+.try label{font-size:14px;color:var(--mute);display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:#fff;height:44px}
+.pill{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:8px 15px;font-size:14px;font-weight:600;background:rgba(255,255,255,.1);transition:background-color .2s,color .2s}
+.pill i{width:9px;height:9px;border-radius:50%;background:#fff}
+.pill.buzz{background:#fff;color:#000}.pill.buzz i{background:#000;animation:pulse .3s infinite alternate}
+@keyframes pulse{to{transform:scale(.4)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+.seg{display:inline-flex;border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap;background:rgba(255,255,255,.1)}
+.seg button{font:500 14px var(--sans);min-height:38px;padding:0 15px;border-radius:999px;border:0;background:transparent;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}
+.timeline{display:grid;margin:0 0 16px}
+.timeline div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.timeline b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:500}
+.note{border-radius:16px;padding:12px 16px;color:#a1a1a6;font-size:15px;margin:14px 0}
+.causes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.causes div{background:var(--card);border-radius:14px;padding:11px 15px;font-size:15px}
+.causes b{display:block;font:600 17px var(--display);letter-spacing:-.015em;margin-bottom:2px}
+.causes span{color:#a1a1a6;font-size:14px}
+.lbl{position:fixed;left:0;top:0;z-index:2;pointer-events:none;font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .3s var(--ease)}
+.lbl i{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+.lbl span{background:rgba(22,22,23,.72);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);padding:5px 10px;border-radius:999px}
+.hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;font-size:13px;color:#a1a1a6;background:rgba(22,22,23,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-radius:999px;padding:7px 16px;pointer-events:none;transition:opacity .6s var(--ease);white-space:nowrap}
+.err{position:fixed;right:16px;bottom:16px;z-index:3;color:var(--mute);font-size:13px}
+/* liquid glass, adapted from the shadcn liquid-glass button: a lit rim plus a distorted backdrop.
+   The distortion (SVG filter) renders in Chrome and Edge; other browsers keep the plain frosted blur. */
+nav .fs,nav button.l,.seg,.pill,.hint{position:relative;isolation:isolate}
+.seg button,.pill>*{position:relative}
+nav .fs,nav button.l.on,.seg,.pill:not(.buzz),.hint{background:rgba(255,255,255,.05)}
+.hint{background:rgba(22,22,23,.55)}
+nav .fs::before,nav button.l.on::before,.seg::before,.pill:not(.buzz)::before,.hint::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+box-shadow:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15)}
+nav .fs::after,nav button.l.on::after,.seg::after,.pill:not(.buzz)::after,.hint::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+backdrop-filter:blur(6px) saturate(160%);-webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:url(#liquid) blur(1px) saturate(160%)}
+nav .fs,nav button.l{transition:transform .3s var(--ease),color .2s}
+@media(hover:hover){nav .fs:hover,nav button.l:hover{transform:scale(1.04)}}
+nav .fs:active,nav button.l:active{transform:scale(.97);transition-duration:.1s}
+/* how-it-works: the step that matches the demo lights up in liquid glass, the others wait dimmed */
+#solution .steps .card{position:relative;isolation:isolate;transition:opacity .45s var(--ease),transform .45s var(--ease),background-color .45s}
+#solution .steps .card:not(.live){opacity:.42}
+#solution .steps .card.live{background:rgba(255,255,255,.06)}
+#solution .steps .card:nth-child(1){transform-origin:0 0}#solution .steps .card:nth-child(2){transform-origin:100% 0}
+#solution .steps .card:nth-child(3){transform-origin:0 100%}#solution .steps .card:nth-child(4){transform-origin:100% 100%}
+#solution .steps.focus .card:not(.live){transform:scale(.86);opacity:.38}
+#solution .steps.focus .card.live{transform:scale(1.14);z-index:2;background:rgba(28,28,30,.92)}
+#solution .steps .card.live::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+box-shadow:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15)}
+#solution .steps .card.live::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+backdrop-filter:blur(6px) saturate(160%);-webkit-backdrop-filter:blur(6px) saturate(160%);backdrop-filter:url(#liquid) blur(1px) saturate(160%)}
+/* inside: a deck of glass flashcards, one part per card; each click flips the front card away */
+.parts{display:grid}.parts>*{grid-area:1/1}
+.deck{position:relative;align-self:center;perspective:1400px;min-height:280px;opacity:0;transform:scale(.9);transition:opacity .45s var(--ease),transform .7s var(--ease);pointer-events:none}
+.parts.cards .deck{opacity:1;transform:none}
+.fcard{position:absolute;left:0;right:0;top:0;min-height:236px;padding:26px 28px;border-radius:24px;background:rgba(22,22,24,.66);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+isolation:isolate;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-origin:50% 50%;transition:transform .85s var(--ease),opacity .55s var(--ease)}
+.fcard::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15)}
+.fcard::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;backdrop-filter:url(#liquid) blur(1px);}
+.fcard em{font-style:normal;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.fcard h3{font-size:clamp(30px,3.4vw,42px);line-height:1.05;letter-spacing:-.028em;margin:8px 0 8px}
+.fcard .what{font-size:19px;font-weight:600;color:var(--ink);margin:0 0 10px}
+.fcard p{font-size:18px;line-height:1.45;color:#c7c7cc;margin:0}
+/* aurora, adapted from the shadcn Aurora component: three soft lights drifting behind the 3D stage (transforms only) */
+#aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#aurora span{position:absolute;width:75%;height:75%;border-radius:50%;opacity:.3;animation:auroraA 24s ease-in-out infinite;will-change:transform}
+/* each light roams its own loop across the screen (offsets are % of the light's size, which is 75% of the screen) */
+@keyframes auroraA{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(60%,40%,0) scale(1.15)}50%{transform:translate3d(95%,5%,0) scale(.9)}75%{transform:translate3d(30%,75%,0) scale(1.1)}}
+@keyframes auroraB{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(-55%,45%,0) scale(.9)}50%{transform:translate3d(-25%,90%,0) scale(1.2)}75%{transform:translate3d(25%,40%,0) scale(1)}}
+@keyframes auroraC{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(65%,-35%,0) scale(1.1)}50%{transform:translate3d(95%,15%,0) scale(.95)}75%{transform:translate3d(20%,-50%,0) scale(1.15)}}
+.deck.tall{min-height:380px}.deck.tall .fcard{min-height:330px}  /* equal heights so no card peeks out under the front one */
+.fcard .src{font-size:12px;color:#8a8a8a;margin-top:10px}
+/* title page: logo, name, one line; leaving it liquefies the page (SVG turbulence, Chrome/Edge/Firefox/Safari) */
+#title .logo{width:clamp(120px,16vw,190px);height:auto;display:block;margin:0 auto 26px}
+#title h1{margin-bottom:10px}
+nav b{display:flex;align-items:center;gap:8px;cursor:pointer}nav b svg{width:22px;height:22px}
+.slide.melt{filter:url(#melt);transition:opacity .95s ease-in,visibility 0s .95s}
+.slide.melt.on{transition:opacity .95s ease-out}
+/* every talking-point block sits on the same liquid glass as the Full screen button */
+#gap .panel,.card,.causes div,.note{position:relative;isolation:isolate;background:rgba(22,22,24,.55)}
+#gap .panel{border-radius:28px;padding:30px clamp(22px,4vw,48px) 26px}  /* the closing problem statement sits on glass so it reads over the figure */
+
+#gap .panel::before,.card::before,.causes div::before,.note::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.03),0 2px 6px rgba(0,0,0,.08),inset 3px 3px .5px -3.5px rgba(255,255,255,.09),inset -3px -3px .5px -3.5px rgba(255,255,255,.85),inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.6),inset 0 0 6px 6px rgba(255,255,255,.12),inset 0 0 2px 2px rgba(255,255,255,.06),0 0 12px rgba(0,0,0,.15)}
+#gap .panel::after,.card::after,.causes div::after,.note::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:url(#liquid) blur(5px) saturate(160%)}
+.row .card ul.clean li{grid-template-columns:minmax(0,96px) minmax(0,1fr);padding:9px 0;font-size:14px}.row .card ul.clean li:first-child{border-top:0}
+@media(max-width:900px){
+  .slide{align-items:flex-end;padding:20px 14px 60px}
+  .panel,.wide .panel{max-width:none;width:100%;background:rgba(22,22,23,.78);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-radius:22px;padding:20px;margin-block:0}
+  .panel .card,.causes div{background:rgba(255,255,255,.06)}
+  .center{align-items:center}.center .panel{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .lbl{display:none}
+}
+@media(max-width:600px){.steps,.calc,.causes{grid-template-columns:1fr}ul.clean li{grid-template-columns:1fr;gap:2px}.bar{grid-template-columns:80px minmax(0,1fr) 54px}nav b,nav .count{display:none}}
+@media(prefers-reduced-transparency:reduce){nav,.hint,.lbl span{background:#161617;backdrop-filter:none;-webkit-backdrop-filter:none}nav .fs::after,nav button.l.on::after,.seg::after,.pill:not(.buzz)::after,.hint::after{backdrop-filter:none;-webkit-backdrop-filter:none}
+  @media(max-width:900px){.panel,.wide .panel{background:#161617;backdrop-filter:none;-webkit-backdrop-filter:none}}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="melt" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.035" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap id="meltMap" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="liquid" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.05" numOctaves="1" seed="1" result="noise"/>
+    <feGaussianBlur in="noise" stdDeviation="2" result="soft"/>
+    <feDisplacementMap in="SourceGraphic" in2="soft" scale="45" xChannelSelector="R" yChannelSelector="B" result="bent"/>
+    <feGaussianBlur in="bent" stdDeviation="2"/>
+  </filter>
+</svg>
+<div id="aurora" aria-hidden="true"><span style="left:-15%;top:-30%;background:radial-gradient(closest-side,#d1d1d6,transparent);animation-name:auroraA;animation-duration:24s;animation-delay:0s"></span><span style="left:40%;top:-15%;background:radial-gradient(closest-side,#636366,transparent);animation-name:auroraB;animation-duration:28s;animation-delay:-8s"></span><span style="left:10%;top:35%;background:radial-gradient(closest-side,#3a3a3c,transparent);animation-name:auroraC;animation-duration:32s;animation-delay:-18s"></span></div>
+<div id="stage"></div>
+<nav>
+  <b id="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.5" fill="#000" stroke="#fff" stroke-width="3"/><path d="M40 19 C54 23 53 44 38 48 C28 51 21 46 18.5 40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="7.5 2.2"/><path d="M18.5 40 L11.5 36 M18.5 40 L11 42.5 M18.5 40 L15.5 47" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M39 19 C33 12 26 12 19 14.5 M40.5 18 C38 10 32 7.5 25.5 8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M44.5 33.5 L39.5 35.5 M42.5 39 L37.5 40 M38.5 43.5 L35.5 46.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="42.6" cy="22.4" r="1.5" fill="#000"/></svg>Shrimp Band</b>
+  <div class="links" id="links"></div>
+  <span class="count" id="count"></span>
+  <button class="fs" id="fs" type="button">Full screen</button>
+  <div id="prog"></div>
+</nav>
+<div class="lbl" id="l0"><i></i><span>Snap-fit cover · light window</span></div>
+<div class="lbl" id="l1"><i></i><span>Custom PCB · nRF52832 + IMU</span></div>
+<div class="lbl" id="l2"><i></i><span>350 mAh LiPo battery</span></div>
+<div class="lbl" id="l3"><i></i><span>Coin vibration motor</span></div>
+<div class="lbl" id="l4"><i></i><span>Neck · 203 M people</span></div>
+<div class="lbl" id="l5"><i></i><span>Lower back · 619 M people</span></div>
+<div class="hint" id="hint">Space, any key or tap to continue · ← to go back</div>
+
+<!-- data-k per slide: x, y, scale, rotationY, explode, tilt(rad), wearer, device, pain glow, slouch loop -->
+<section class="slide center" id="title" data-ch="Pitch" data-k="1.6,0,0.001,3.14,0,0,0,0,0,0">
+  <div class="panel">
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shrimp Band logo"><circle cx="32" cy="32" r="29.5" fill="#000" stroke="#fff" stroke-width="3"/><path d="M40 19 C54 23 53 44 38 48 C28 51 21 46 18.5 40" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="7.5 2.2"/><path d="M18.5 40 L11.5 36 M18.5 40 L11 42.5 M18.5 40 L15.5 47" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M39 19 C33 12 26 12 19 14.5 M40.5 18 C38 10 32 7.5 25.5 8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M44.5 33.5 L39.5 35.5 M42.5 39 L37.5 40 M38.5 43.5 L35.5 46.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="42.6" cy="22.4" r="1.5" fill="#000"/></svg>
+    <h1>Shrimp Band</h1>
+  </div>
+</section>
+
+<section class="slide" data-ch="Pitch" data-k="1.85,0.75,0.34,4.15,0,0.4,1,0,1,1">
+  <div class="panel">
+    <p class="kicker">Our pitch</p>
+    <h1>Back pain is the world's number one cause of disability.</h1>
+    <p class="lead">We sit and stare down at screens more than ever, and our backs are paying for it. We're building a simple way to catch bad posture in the moment, before it turns into a habit.</p>
+    <p class="src">Source: <a href="https://www.who.int/news-room/fact-sheets/detail/low-back-pain">WHO low back pain fact sheet, 2023</a></p>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Problem" data-k="1.9,0.75,0.33,4.15,0,0.4,1,0,0.7,1">
+  <div class="panel">
+    <p class="kicker">The problem · scale</p>
+    <h2>Hundreds of millions of people, and growing.</h2>
+    <div class="row">
+      <div class="card"><div class="big">619 M</div><p class="mute">people had low back pain in 2020, up 60% since 1990</p><p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/37273833/">GBD 2021, Lancet Rheumatology 2023</a> · <a href="https://www.who.int/news/item/07-12-2023-who-releases-guidelines-on-chronic-low-back-pain">WHO, Dec 2023</a></p></div>
+      <div class="card"><div class="big">843 M</div><p class="mute">projected by 2050, a 36% rise</p><p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/37273833/">GBD 2021, Lancet Rheumatology 2023</a></p></div>
+    </div>
+    <div class="row">
+      <div class="card"><div class="big">160</div><p class="mute">countries where it's the single leading cause of disability</p><p class="src">Source: <a href="https://www.who.int/news-room/fact-sheets/detail/musculoskeletal-conditions">WHO musculoskeletal health fact sheet</a></p></div>
+      <div class="card"><div class="big">$134.5 B</div><p class="mute">U.S. spending on low back and neck pain in 2016, the most of any condition</p><p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/32125402">Dieleman et al., JAMA 2020</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Problem" data-k="1.9,0.75,0.33,4.25,0,0.4,1,0,0.7,1">
+  <div class="panel">
+    <p class="kicker">The problem · who it hits</p>
+    <h2>It starts young and climbs with age.</h2>
+    <div class="card">
+      <h3>U.S. adults with back pain in the past 3 months</h3>
+      <div class="bars">
+        <div class="bar"><span>18–29</span><div class="t"><i style="--w:57%"></i></div><b>28.4%</b></div>
+        <div class="bar"><span>30–44</span><div class="t"><i style="--w:70%"></i></div><b>35.2%</b></div>
+        <div class="bar"><span>45–64</span><div class="t"><i style="--w:89%"></i></div><b>44.3%</b></div>
+        <div class="bar"><span>65 and over</span><div class="t"><i style="--w:91%"></i></div><b>45.6%</b></div>
+      </div>
+      <p class="src">Bars scaled to 50%. Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415, NHIS 2019</a></p>
+    </div>
+    <div class="row">
+      <div class="card"><h3>By sex</h3>
+        <div class="bars">
+          <div class="bar"><span>Women</span><div class="t"><i style="--w:81%"></i></div><b>40.6%</b></div>
+          <div class="bar"><span>Men</span><div class="t"><i class="g" style="--w:74%"></i></div><b>37.2%</b></div>
+        </div><p class="src">Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415, NHIS 2019</a></p></div>
+      <div class="card"><h3>By income</h3>
+        <div class="bars">
+          <div class="bar"><span>Below poverty</span><div class="t"><i style="--w:90%"></i></div><b>44.8%</b></div>
+          <div class="bar"><span>2× poverty+</span><div class="t"><i class="g" style="--w:75%"></i></div><b>37.6%</b></div>
+        </div><p class="src">Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415, NHIS 2019</a></p></div>
+    </div>
+    <p class="note">More than 1 in 4 adults under 30 already report back pain. Worldwide it's more common in women at every age.</p>
+    <p class="src">Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415, NHIS 2019</a> · <a href="https://www.healthdata.org/news-events/newsroom/news-releases/lancet-new-study-shows-low-back-pain-leading-cause-disability">IHME / GBD</a></p>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Problem" data-k="1.85,0.75,0.34,3.95,0,0.4,1,0,1,1">
+  <div class="panel">
+    <p class="kicker">The problem · where it hurts</p>
+    <h2>Lower back first, neck second.</h2>
+    <div class="card">
+      <h3>People affected worldwide, 2020</h3>
+      <div class="bars">
+        <div class="bar"><span>Lower back</span><div class="t"><i style="--w:100%"></i></div><b>619 M</b></div>
+        <div class="bar"><span>Neck</span><div class="t"><i style="--w:33%"></i></div><b>203 M</b></div>
+      </div>
+      <p class="src">Lower back: <a href="https://pubmed.ncbi.nlm.nih.gov/37273833/">GBD 2021, Lancet Rheumatology 2023</a>. Neck (projected to reach 269 M by 2050): <a href="https://www.pubmed.gov/38383088/">GBD 2021 neck pain, Lancet Rheumatology 2024</a>.</p>
+    </div>
+    <div class="card">
+      <h3>U.S. adults with pain in the past 3 months, by area</h3>
+      <div class="bars">
+        <div class="bar"><span>Back</span><div class="t"><i style="--w:78%"></i></div><b>39.0%</b></div>
+        <div class="bar"><span>Legs, knees, feet</span><div class="t"><i class="g" style="--w:73%"></i></div><b>36.5%</b></div>
+        <div class="bar"><span>Arms, shoulders, hands</span><div class="t"><i class="g" style="--w:61%"></i></div><b>30.7%</b></div>
+      </div>
+      <p class="src">Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415, NHIS 2019</a></p>
+    </div>
+    <p class="note">Both hot spots sit along the spine: the lower back carries your weight when you sit, and the neck carries your head when you look down at a screen.</p>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Problem" data-k="1.9,0.75,0.33,4.2,0,0.4,1,0,0.9,1">
+  <div class="panel">
+    <p class="kicker">The problem · what causes it</p>
+    <h2>No single cause, but some risks we can change.</h2>
+    <div class="card">
+      <h3>Share of low back pain disability from changeable risks</h3>
+      <div class="split"><i style="--w:38.8%"></i></div>
+      <p class="mute" style="margin:0"><b style="color:#fff">38.8%</b> comes from three changeable risks: strain from work posture and lifting (the biggest), high body weight and smoking. The rest comes from age, genes and causes nobody can pin down.</p>
+      <p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/37273833/">GBD 2021, Lancet Rheumatology 2023</a></p>
+    </div>
+    <div class="causes">
+      <div><b>Work strain</b><span>Long hours in one position, awkward postures, heavy lifting</span></div>
+      <div><b>Low activity</b><span>Weak core and back muscles from too little movement</span></div>
+      <div><b>Body weight</b><span>Extra load on the spine and its discs</span></div>
+      <div><b>Smoking</b><span>One of the three risks the global study measured</span></div>
+    </div>
+    <p class="src" style="margin-top:-6px">Risk factors: <a href="https://www.who.int/news-room/fact-sheets/detail/low-back-pain">WHO low back pain fact sheet, 2023</a></p>
+    <p class="note">Honest framing: slouching alone isn't proven to cause chronic back pain. But the biggest changeable risk is strain from how we work, and that habit we can help with.</p>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Problem" data-k="1.9,0.75,0.33,4.25,0,0.4,1,0,0.7,1">
+  <div class="panel">
+    <p class="kicker">The problem · why now</p>
+    <h2>We sit longer every year.</h2>
+    <div class="card">
+      <h3>Average hours spent sitting per day, U.S.</h3>
+      <div class="bars">
+        <div class="bar"><span>Teens 2007</span><div class="t"><i class="g" style="--w:70%"></i></div><b>7.0 h</b></div>
+        <div class="bar"><span>Teens 2016</span><div class="t"><i style="--w:82%"></i></div><b>8.2 h</b></div>
+        <div class="bar"><span>Adults 2007</span><div class="t"><i class="g" style="--w:55%"></i></div><b>5.5 h</b></div>
+        <div class="bar"><span>Adults 2016</span><div class="t"><i style="--w:64%"></i></div><b>6.4 h</b></div>
+      </div>
+      <p class="src">Bars scaled to 10 hours. Source: <a href="https://pubmed.ncbi.nlm.nih.gov/31012934/">Yang et al., JAMA 2019</a> (NHANES)</p>
+    </div>
+    <div class="card"><div class="big">29% → 50%</div><p class="mute" style="margin:0">of U.S. adults using a computer for an hour or more a day in their free time, 2003 to 2016, on top of work.</p><p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/31012934/">Yang et al., JAMA 2019</a></p></div>
+  </div>
+</section>
+
+<section class="slide center" id="gap" data-ch="Problem" data-k="1.85,0.75,0.33,4.15,0,0.4,1,0,0.4,1">
+  <div class="panel">
+    <p class="kicker">The gap</p>
+    <h1>Everyone knows to sit up straight. Nobody notices when they stop.</h1>
+    <p class="lead">Braces and posture shirts force you into place, and people stop wearing them. Reminders on your phone come at random times. What's missing is a nudge at the exact moment you slouch.</p>
+  </div>
+</section>
+
+<section class="slide" data-ch="Solution" data-k="1.7,0.2,0.55,8.63,0,0,1,1,0,0">
+  <div class="panel">
+    <p class="kicker">The solution</p>
+    <h1>A gentle buzz when you slouch.</h1>
+    <p class="lead">A light, open neckband with a tilt sensor on the back. It learns your upright posture and vibrates when you've been hunched over for a few seconds, so good posture becomes a habit instead of a chore.</p>
+  </div>
+</section>
+
+<section class="slide" id="solution" data-ch="Solution" data-k="1.8,0.2,0.55,8.4,0,0,1,1,0,0">
+  <div class="panel">
+    <p class="kicker">How it works</p>
+    <h2>Feedback at the moment it matters.</h2>
+    <div class="steps">
+      <div class="card"><em>Step 1</em><h3>Calibrate</h3><p>Sit or stand tall and press the button. That angle becomes "good posture".</p></div>
+      <div class="card"><em>Step 2</em><h3>Watch</h3><p>A motion sensor on your upper back reads your tilt about 50 times a second.</p></div>
+      <div class="card"><em>Step 3</em><h3>Wait</h3><p>It only reacts if you stay past the angle for several seconds, so quick bends and walking are ignored.</p></div>
+      <div class="card"><em>Step 4</em><h3>Buzz</h3><p>A short vibration. Straighten up and it goes quiet. The app tracks streaks.</p></div>
+    </div>
+    <div class="card try">
+      <h3>Try it</h3>
+      <label for="lean"><span>Lean forward</span><span id="leanv">0°</span></label>
+      <input id="lean" type="range" min="0" max="35" value="0">
+      <div><span class="pill" id="sstat"><i></i><span id="stxt">Upright</span></span></div>
+      <p class="src">Demo rule: buzz after more than 15° for 2.5 seconds. Real thresholds get tuned in user testing.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-ch="Inside" data-k="0.3,0.7,1.25,9.9,1,0,0,1,0,0">
+  <div class="panel">
+    <p class="kicker">What's inside</p>
+    <h2>Five parts, all off the shelf except the board.</h2>
+    <div class="parts cards" id="parts">
+      <div class="deck">
+        <article class="fcard"><em>1 / 5</em><h3>Brain + Bluetooth</h3><p class="what">Nordic nRF52832</p><p>Sleeps on under 1 µA and talks to the phone over Bluetooth Low Energy. About $5 at volume.</p></article>
+        <article class="fcard"><em>2 / 5</em><h3>Motion sensor</h3><p class="what">6-axis IMU: accelerometer + gyroscope</p><p>Measures tilt against gravity and ignores normal movement.</p></article>
+        <article class="fcard"><em>3 / 5</em><h3>Buzz</h3><p class="what">10 mm coin vibration motor</p><p>Driven by a single transistor from the chip.</p></article>
+        <article class="fcard"><em>4 / 5</em><h3>Power</h3><p class="what">350 mAh LiPo · MCP73831 charger · USB-C</p><p>Estimated 7–10 days per charge.</p></article>
+        <article class="fcard"><em>5 / 5</em><h3>Circuit board</h3><p class="what">Custom ~4 × 4 cm board</p><p>Ordered assembled from PCBWay in batches of 5–10 for the prototype.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-ch="Build" data-k="1.95,-0.3,1.1,10.78,0,0,0,1,0,0">
+  <div class="panel">
+    <p class="kicker">How we'll make it, and why it looks like this</p>
+    <h2>Printed today, molded at scale.</h2>
+    <div class="parts cards">
+      <div class="deck">
+        <article class="fcard"><em>1 / 7</em><h3>Prototype</h3><p class="what">3D-printed PETG pod + flexible TPU band</p><p>All snap-fit, no screws. The print files are already done.</p></article>
+        <article class="fcard"><em>2 / 7</em><h3>Alpha</h3><p class="what">Custom PCB assembled by PCBWay</p><p>Dropped into the printed shell. We expect 1–2 board revisions.</p></article>
+        <article class="fcard"><em>3 / 7</em><h3>Production</h3><p class="what">Injection-molded ABS/PC shell</p><p>Soft aluminium molds ($5–10k each) cover the first ~10,000 units.</p></article>
+        <article class="fcard"><em>4 / 7</em><h3>Open C-shape</h3><p class="what">No closed loop around the neck</p><p>Nothing to choke on if it snags, and no clasp for stiff fingers.</p></article>
+        <article class="fcard"><em>5 / 7</em><h3>Pod on the upper back</h3><p class="what">Sits over the base of the neck</p><p>Where forward slouch shows up most clearly as tilt.</p></article>
+        <article class="fcard"><em>6 / 7</em><h3>Snap fits</h3><p class="what">Fewer parts, faster assembly</p><p>The band can be swapped out or washed.</p></article>
+        <article class="fcard"><em>7 / 7</em><h3>Targets</h3><p class="what">Under 20 g · sweat resistant (IPX4)</p><p>Skin-safe materials wherever it touches you.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-ch="Customize" data-k="1.95,-0.25,1.2,10.78,0,0,0,1,0,0">
+  <div class="panel">
+    <p class="kicker">Make it yours</p>
+    <h2>Swap the band for the occasion.</h2>
+    <div class="parts cards">
+      <div class="deck">
+        <article class="fcard"><em>1 / 4</em><h3>Everyday</h3><p class="what">Soft TPU sport band</p><p>The default: flexible, sweat-proof and washable, for desks, classes and the gym.</p></article>
+        <article class="fcard"><em>2 / 4</em><h3>Low profile</h3><p class="what">Thin fabric strap</p><p>For going out or under a collar. Barely visible, so only you know you're wearing it.</p></article>
+        <article class="fcard"><em>3 / 4</em><h3>Silver chain</h3><p class="what">Polished silver links</p><p>Turns the band into jewellery for dinners, events and anywhere you dress up.</p></article>
+        <article class="fcard"><em>4 / 4</em><h3>Gold chain</h3><p class="what">Gold-tone links</p><p>The same pod on a gold chain, so the device matches the outfit, not the other way round.</p></article>
+      </div>
+    </div>
+    <p class="note">Every band snaps into the same clip on the pod, so changing it takes seconds and the electronics never change.</p>
+  </div>
+</section>
+
+<section class="slide" data-ch="Audience" data-k="1.8,0.7,0.34,11.9,0,0,1,1,0,0">
+  <div class="panel">
+    <p class="kicker">Who it's for</p>
+    <h2>People who sit all day and feel it.</h2>
+    <div class="parts cards">
+      <div class="deck tall">
+        <article class="fcard"><em>1 / 3</em><h3>Desk and remote workers</h3><p class="what">Ages 18–55 · our launch customer</p><p>They sit 6+ hours a day and feel it in their neck and back. They already pay for ergonomic chairs, stands and keyboards, and they're used to wearables and apps. And it starts early: 28% of adults under 30 already report back pain.</p><p class="src">Source: <a href="https://www.cdc.gov/nchs/products/databriefs/db415.htm">CDC NCHS Data Brief 415</a></p></article>
+        <article class="fcard"><em>2 / 3</em><h3>Students and gamers</h3><p class="what">Teens now sit 8.2 hours a day</p><p>Homework, phones and long gaming sessions mean hours hunched forward. Parents are the buyers, so we pitch prevention and good habits early. Teens stick with it through streaks, colours and game-like challenges in the app.</p><p class="src">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/31012934/">Yang et al., JAMA 2019</a></p></article>
+        <article class="fcard"><em>3 / 3</em><h3>Physical therapists and chiropractors</h3><p class="what">Recommenders, not buyers</p><p>Patients trust their clinician more than any ad. A demo unit and leaflets in the clinic let them try it on, and it works as a reminder between visits of the posture work they're already doing.</p></article>
+      </div>
+    </div>
+    <p class="note">Why start with desk workers: they feel the problem daily, they can afford $99, and they're reachable online with tight targeting.</p>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Market" data-k="2.0,0.7,0.32,12.5,0,0,0.5,1,0,0">
+  <div class="panel">
+    <p class="kicker">Market and competition</p>
+    <h2>A growing category with room for comfort.</h2>
+    <div class="row">
+      <div class="card"><div class="big">$1.2B → $2.0B</div><p class="mute">Posture-correction market, 2024 to 2030</p></div>
+      <div class="card"><div class="big">$190M → $414M</div><p class="mute">Smart posture wearables, 2025 to 2033</p></div>
+    </div>
+    <p class="src">Figures from our research report; confirm against the original market studies before presenting.</p>
+    <div class="card" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Product</th><th>How it attaches</th><th class="n">Price</th></tr></thead>
+        <tbody>
+          <tr><td>Upright GO 2</td><td>Adhesive patch or necklace</td><td class="n">~$99</td></tr>
+          <tr><td>Lumo Lift</td><td>Magnetic clip (discontinued)</td><td class="n">—</td></tr>
+          <tr><td>Braces and tape</td><td>Straps, passive, no feedback</td><td class="n">$10–50</td></tr>
+          <tr><td><b>Shrimp Band</b></td><td>Rests on the shoulders, no adhesive</td><td class="n"><b>$99</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide wide" data-ch="Pricing" data-k="2.0,0.4,0.8,13.2,0,0,0,1,0,0">
+  <div class="panel">
+    <p class="kicker">Pricing</p>
+    <h2>$99, with room to stay profitable.</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Cost per unit</th><th class="n">1k</th><th class="n">10k</th><th class="n">100k</th></tr></thead>
+        <tbody>
+          <tr><td>Chip, sensor, motor, battery, charger</td><td class="n">$14.40</td><td class="n">$11.10</td><td class="n">$8.50</td></tr>
+          <tr><td>Circuit board and assembly</td><td class="n">$3.00</td><td class="n">$2.50</td><td class="n">$2.00</td></tr>
+          <tr><td>Molded shell</td><td class="n">$5.00</td><td class="n">$3.00</td><td class="n">$2.00</td></tr>
+          <tr><td>Assembly, test, packaging, logistics</td><td class="n">$8.50</td><td class="n">$5.00</td><td class="n">$3.00</td></tr>
+          <tr class="tot"><td>Total</td><td class="n">$30.90</td><td class="n">$21.60</td><td class="n">$15.50</td></tr>
+        </tbody>
+      </table>
+      <p class="src">Line items from our research report (its printed totals were slightly low; these are the corrected sums).</p>
+    </div>
+    <div class="card">
+      <h3>Margin calculator</h3>
+      <div class="calc">
+        <div><label for="price" class="mute" style="font-size:14px">Retail price <b id="pv" style="color:#fff">$99</b></label><input id="price" type="range" min="59" max="149" value="99"></div>
+        <div class="seg" role="group" aria-label="Volume" id="vol"><button type="button" aria-pressed="true" data-v="30.9">1k units</button><button type="button" aria-pressed="false" data-v="21.6">10k</button><button type="button" aria-pressed="false" data-v="15.5">100k</button></div>
+      </div>
+      <div class="seg" role="group" aria-label="Channel" id="chan" style="margin-top:12px"><button type="button" aria-pressed="true" data-c="1">Our website</button><button type="button" aria-pressed="false" data-c="0.5">Retail / wholesale</button></div>
+      <div class="row" style="margin-top:14px">
+        <div><div class="big" id="mp">69%</div><p class="mute">gross margin</p></div>
+        <div><div class="big" id="md">$68.10</div><p class="mute" id="mtxt">profit per unit before marketing</p></div>
+      </div>
+      <p class="src">Retail assumes the store keeps about half the shelf price. Excludes ads, returns and one-time costs.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-ch="Selling" data-k="1.8,0.7,0.34,13.9,0,0,1,1,0,0">
+  <div class="panel">
+    <p class="kicker">How we'll sell it</p>
+    <h2>Online first, then the people they trust.</h2>
+    <ul class="clean">
+      <li><b>Our website + Amazon</b><span>Highest margin. Search ads on "posture corrector" and "tech neck".</span></li>
+      <li><b>Creators</b><span>Desk-setup, productivity and fitness creators; a 10-second slouch-and-buzz clip sells itself.</span></li>
+      <li><b>Clinics</b><span>Demo units and leaflets for physical therapists and chiropractors.</span></li>
+      <li><b>Keep them wearing it</b><span>Most wearables get abandoned. Streaks, weekly posture scores and quiet modes fight the drop-off.</span></li>
+    </ul>
+    <p class="note">What we will and won't say: "helps you notice and fix your posture", never "cures back pain".</p>
+  </div>
+</section>
+
+<section class="slide" data-ch="Roadmap" data-k="1.75,0.7,0.34,14.9,0,0,1,1,0,0">
+  <div class="panel">
+    <p class="kicker">Roadmap and the ask</p>
+    <h2>From prototype to launch in about 15 months.</h2>
+    <div class="timeline">
+      <div><b>Months 0–6</b><span>Working prototype and app; slouch detection tested against a protractor.</span></div>
+      <div><b>6–9</b><span>10–20 alpha users test comfort and false alarms.</span></div>
+      <div><b>9–12</b><span>100-unit pilot run and a small user study.</span></div>
+      <div><b>12–15</b><span>FCC and CE certification, battery safety paperwork.</span></div>
+      <div><b>15+</b><span>Launch online, then through clinics.</span></div>
+    </div>
+    <div class="card">
+      <h3>Where the money goes</h3>
+      <div class="bars">
+        <div class="bar"><span>Molds</span><div class="t"><i style="--w:100%"></i></div><b>$30–50k</b></div>
+        <div class="bar"><span>Certification</span><div class="t"><i style="--w:60%"></i></div><b>$20–30k</b></div>
+        <div class="bar"><span>Board spins</span><div class="t"><i style="--w:40%"></i></div><b>$6–20k</b></div>
+      </div>
+      <p class="src">Ranges from our research report. Bars show the top of each range. Ask amount still to be set.</p>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide wide" data-ch="Needs" data-k="2.2,0.4,0.8,17.0,0,0,0,1,0,0">
+  <div class="panel">
+    <p class="kicker">Challenges and needs</p>
+    <h2>What could stop us, and what we need.</h2>
+    <div class="row">
+      <div class="card"><h3>Challenges</h3>
+        <ul class="clean">
+          <li><b>Proof</b><span>No study yet shows a posture buzzer prevents back pain.</span></li>
+          <li><b>False alarms</b><span>Tuning the angle and delay so it never nags.</span></li>
+          <li><b>Comfort</b><span>Light enough to forget for a full workday.</span></li>
+          <li><b>Drop-off</b><span>Most wearables end up in a drawer.</span></li>
+          <li><b>Launch costs</b><span>Molds and certification come before the first sale.</span></li>
+        </ul></div>
+      <div class="card"><h3>Needs</h3>
+        <ul class="clean">
+          <li><b>Funding</b><span>$56–100k for molds, certification and board revisions.</span></li>
+          <li><b>Engineering</b><span>An embedded engineer to finish the board and firmware.</span></li>
+          <li><b>Testers</b><span>20–30 people for comfort and false-alarm trials.</span></li>
+          <li><b>Advisor</b><span>A physical therapist to keep our claims honest.</span></li>
+        </ul></div>
+    </div>
+    <p class="src">Funding range adds up the roadmap's estimates: molds $30–50k, certification $20–30k, board spins $6–20k.</p>
+  </div>
+</section>
+<p class="err" id="err" hidden>The 3D model could not load.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=false;  // always animate: the presenter chose this so the pitch looks the same on every computer
+const slides=[...document.querySelectorAll('.slide')];
+const K=slides.map(s=>s.dataset.k.split(',').map(Number));
+const SOL=slides.findIndex(s=>s.id==='solution');
+const stepsEl=document.querySelector('#solution .steps'),stepCards=[...stepsEl.children];let solT=-1,lastStep=-2,solStep=-1,solAuto=false,solL=0;
+const INS=slides.findIndex(s=>s.dataset.ch==='Inside'),BLD=slides.findIndex(s=>s.dataset.ch==='Build'),AUD=slides.findIndex(s=>s.dataset.ch==='Audience'),CUS=slides.findIndex(s=>s.dataset.ch==='Customize');
+// flashcard decks (Inside, Build): the front card shows, earlier cards flipped away, later ones stacked behind
+const decks={};slides.forEach((s,i)=>{const d=s.querySelector('.deck');if(d)decks[i]={cards:[...d.children],step:0};});
+function showDeck(D){D.cards.forEach((c,i)=>{const r=i-D.step,k=Math.min(r,2);
+  c.style.transform=r<0?'translateX(-10%) rotateY(-175deg) scale(.86)':r===0?'none':`translateY(${k*16}px) scale(${1-k*0.05})`;
+  c.style.opacity=r<0?0:r>2?0:[1,.5,.22][r];c.style.zIndex=10-Math.abs(r);});}
+Object.values(decks).forEach(showDeck);
+// on the how-it-works slide, presses walk steps 1-4 first; the fourth starts the loop, the next press leaves
+function advance(dir){
+  const D=decks[cur];if(D){if(dir>0&&D.step<D.cards.length-1){D.step++;showDeck(D);return;}if(dir<0&&D.step>0){D.step--;showDeck(D);return;}}
+  if(cur===SOL&&!solAuto&&dir>0){solStep++;if(solStep===3){solAuto=true;solT=-2;}return;}
+  if(cur===SOL&&dir<0&&solStep>=0){solStep--;solAuto=false;return;}
+  go(cur+dir);
+}
+slides.forEach(s=>[...s.querySelector('.panel').children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,7))));
+
+// ---- chapter links: one per chapter, jumping to its first slide ----
+const chapters=[];slides.forEach((s,i)=>{if(!chapters.some(c=>c.name===s.dataset.ch))chapters.push({name:s.dataset.ch,i});});
+$('links').innerHTML=chapters.map(c=>`<button type="button" class="l" data-i="${c.i}">${c.name}</button>`).join('');
+const chBtns=[...$('links').children];
+chBtns.forEach(b=>b.onclick=e=>{e.stopPropagation();go(+b.dataset.i);});
+
+// ---- slide navigation ----
+let cur=0;
+// title page melts away like liquid (or re-forms when you come back to it)
+const meltMap=document.getElementById('meltMap');let meltRaf=0;
+function liquefy(el,out){cancelAnimationFrame(meltRaf);el.classList.add('melt');const t0=performance.now(),D=950;
+  const tick=now=>{const k=Math.min(1,(now-t0)/D),e=out?k*k:1-(1-k)*(1-k);meltMap.setAttribute('scale',(out?e:1-e)*260);
+    if(k<1)meltRaf=requestAnimationFrame(tick);else{meltMap.setAttribute('scale',0);el.classList.remove('melt');}};
+  meltRaf=requestAnimationFrame(tick);}
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));
+  if(n!==cur&&(cur===0||n===0))liquefy(slides[0],cur===0);
+  if(decks[n]&&n!==cur){decks[n].step=n>cur?0:decks[n].cards.length-1;showDeck(decks[n]);}  // arriving going back: last card
+  if(n===SOL&&n!==cur){const fwd=n>cur;solStep=fwd?-1:3;solAuto=!fwd;solT=-1;solL=0;}  // arriving going back: steps already done
+  document.body.classList.toggle('back',n<cur);slides[cur].classList.remove('on');cur=n;
+  const nx=slides[cur];nx.classList.add('prep');void nx.offsetWidth;nx.classList.remove('prep');nx.classList.add('on');  // start below (or above, going back), then riseslides[cur].scrollTop=0;
+  $('count').textContent=`${cur+1} / ${slides.length}`;$('prog').style.width=((cur+1)/slides.length*100)+'%';
+  chBtns.forEach(b=>b.classList.toggle('on',b.textContent===slides[cur].dataset.ch));
+  history.replaceState(null,'','#slide-'+(cur+1));
+  if(cur>0)$('hint').style.opacity=0;
+}
+const back=new Set(['ArrowLeft','ArrowUp','PageUp','Backspace']);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const inRange=e.target.matches&&e.target.matches('input');
+  if(inRange&&e.key!==' '&&e.key!=='Enter')return;           // arrows still move the slider
+  if(e.target.matches&&e.target.matches('button')&&(e.key===' '||e.key==='Enter'))return; // let buttons click
+  if(e.key==='Home'){go(0);}else if(e.key==='End'){go(slides.length-1);}
+  else if(back.has(e.key)||(e.key===' '&&e.shiftKey)){advance(-1);}
+  else if(e.key==='Tab'||e.key==='Shift'||e.key==='Escape')return;
+  else advance(1);
+  e.preventDefault();
+});
+// a tap moves on (left fifth of the screen goes back); a drag or scroll is not a tap; controls and links are left alone
+let px=null,py=null,moved=0;
+addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;moved=0;});
+addEventListener('pointermove',e=>{if(px===null)return;moved+=Math.abs(e.clientX-px)+Math.abs(e.clientY-py);px=e.clientX;py=e.clientY;});
+addEventListener('pointerup',e=>{const tap=px!==null&&moved<8;px=null;
+  if(!tap||e.target.closest('a,button,input,label,.seg,nav'))return;
+  advance(e.clientX<innerWidth*0.2?-1:1);});
+$('brand').onclick=e=>{e.stopPropagation();go(0);};
+$('fs').onclick=e=>{e.stopPropagation();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});};
+document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+const start=/^#slide-(\d+)$/.exec(location.hash);
+slides[0].classList.add('on');go(start?+start[1]-1:0);
+addEventListener('hashchange',()=>{const m=/^#slide-(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==cur)go(+m[1]-1);});
+
+// ---- pricing calculator ----
+const seg=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b);calc();});
+let cost=30.9,share=1;
+seg('vol',b=>cost=+b.dataset.v);seg('chan',b=>share=+b.dataset.c);
+function calc(){const p=+$('price').value,rev=p*share,m=rev-cost;
+  $('pv').textContent='$'+p;$('mp').textContent=Math.round(m/rev*100)+'%';$('md').textContent=(m<0?'-$':'$')+Math.abs(m).toFixed(2);
+  $('mtxt').textContent=share<1?`profit per unit (we receive $${rev.toFixed(2)})`:'profit per unit before marketing';}
+$('price').oninput=calc;calc();
+
+// ---- solution demo: slider or automatic loop ----
+let lean=0,held=0,manualUntil=0;
+$('lean').oninput=e=>{lean=+e.target.value;$('leanv').textContent=lean+'°';manualUntil=performance.now()+8000;};
+const st=$('sstat'),stxt=$('stxt');
+function status(buzz,txt){st.classList.toggle('buzz',buzz);if(stxt.textContent!==txt)stxt.textContent=txt;}
+
+if(!window.THREE){$('err').hidden=false;}
+else{
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+// soft studio reflections, so gloss, metal and plastic read as real materials
+{const pm=new THREE.PMREMGenerator(renderer),env=new THREE.Scene(),bx=new THREE.BoxGeometry(1,1,1);
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(20,20,20),new THREE.MeshBasicMaterial({color:0x1c1c20,side:THREE.BackSide})));
+  [[0,9,0,14,0.4,14,4],[-9,2,3,0.4,8,10,2.2],[9,3,-2,0.4,6,8,1.4],[0,2,-9,10,6,0.4,1]].forEach(([x,y,z,w,h,d,k])=>{
+    const m=new THREE.Mesh(bx,new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k)}));m.position.set(x,y,z);m.scale.set(w,h,d);env.add(m);});
+  scene.environment=pm.fromScene(env,0.04).texture;pm.dispose();}
+const camera=new THREE.PerspectiveCamera(32,1,0.1,100);camera.position.set(0,0.5,8);camera.lookAt(0,-0.2,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,0.9));
+const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(-4,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,0.9);rim.position.set(5,2,-5);scene.add(rim);
+
+const rig=new THREE.Group();scene.add(rig);
+// ---- figure: a seated mannequin hunched over a laptop ----
+// hip pivot (small lean) + chest pivot (most of the slouch); pelvis, legs, chair and desk stay put
+const HIP=-5.0,CHEST=-2.0;
+const pivot=new THREE.Group();pivot.position.y=HIP;rig.add(pivot);
+const body=new THREE.Group();body.position.y=-HIP;pivot.add(body);
+const upPivot=new THREE.Group();upPivot.position.y=CHEST;body.add(upPivot);
+const upper=new THREE.Group();upper.position.y=-CHEST;upPivot.add(upper);
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const T={cy:-1.0,sx:2.1,sy:0.9,sz:1.25};   // shoulder dome; the neckband rests on it
+const skin=new THREE.MeshStandardMaterial({color:lin(0x8c8c8c),roughness:0.6,transparent:true});
+const joint=new THREE.MeshStandardMaterial({color:lin(0x666666),roughness:0.55,transparent:true});
+const furn=new THREE.MeshStandardMaterial({color:lin(0x2b2b2b),roughness:0.75,transparent:true});
+const screenM=new THREE.MeshBasicMaterial({color:lin(0xd8d8d8),transparent:true});
+const figMats=[skin,joint,furn,screenM];
+const wearer=new THREE.Group();upper.add(wearer);
+const lowerTorso=new THREE.Group();body.add(lowerTorso);
+const world=new THREE.Group();rig.add(world);
+const arms=new THREE.Group();rig.add(arms);
+const sph=new THREE.SphereGeometry(1,40,28),UP=new THREE.Vector3(0,1,0);
+const S=(geo,m,p,parent,sc)=>{const o=new THREE.Mesh(geo,m);o.position.set(...p);if(sc)o.scale.set(...sc);o.castShadow=o.receiveShadow=true;parent.add(o);return o;};
+const setLimb=(o,A,B)=>{const d=B.clone().sub(A);o.position.copy(A).add(B).multiplyScalar(0.5);o.scale.set(1,Math.max(d.length(),0.001),1);o.quaternion.setFromUnitVectors(UP,d.normalize());};
+const limb=(a,b,r1,r2,m,parent)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,1,24),m);o.castShadow=true;parent.add(o);setLimb(o,new THREE.Vector3(...a),new THREE.Vector3(...b));return o;};
+// upper body
+const yoke=S(sph,skin,[0,T.cy,0],wearer,[T.sx,T.sy,T.sz]);
+const neck=S(new THREE.CylinderGeometry(0.55,0.66,1.5,40),skin,[0,0.45,0],wearer);
+const head=new THREE.Group();head.position.set(0,1.85,0.08);wearer.add(head);
+S(sph,skin,[0,0,0],head,[0.86,1.05,0.98]);
+S(sph,skin,[0,-0.55,0.32],head,[0.6,0.5,0.62]);
+S(sph,skin,[0,-0.05,0.95],head,[0.13,0.2,0.16]);
+[1,-1].forEach(sd=>S(sph,joint,[sd*0.86,0,-0.05],head,[0.12,0.24,0.16]));
+[1,-1].forEach(sd=>S(sph,joint,[sd*2.0,-0.95,0.05],wearer,[0.62,0.62,0.62]));
+// chest to waist
+const prof=[[0.01,-5.45],[1.1,-5.35],[1.55,-5.0],[1.6,-4.6],[1.5,-4.0],[1.55,-3.4],[1.8,-2.6],[2.0,-1.8],[2.1,-1.0],[0.01,-0.95]].map(([r,y])=>new THREE.Vector2(r,y));
+const chestM=S(new THREE.LatheGeometry(prof,48),skin,[0,0,0],lowerTorso,[1,1,0.6]);
+// pelvis, legs, chair, desk, laptop
+const pelvisM=S(sph,skin,[0,-5.15,0.15],world,[1.6,0.8,1.2]);const legMeshes=[];
+[1,-1].forEach(sd=>{const hip=[sd*0.8,-5.25,0.4],knee=[sd*0.85,-5.4,3.6],ank=[sd*0.85,-9.0,3.7];
+  legMeshes.push(limb(hip,knee,0.62,0.48,skin,world));S(sph,joint,knee,world,[0.5,0.5,0.5]);legMeshes.push(limb(knee,ank,0.45,0.32,skin,world));
+  S(sph,skin,[sd*0.85,-9.25,4.15],world,[0.42,0.26,0.85]);});
+const FLOOR=-9.45;
+S(new THREE.BoxGeometry(3.8,0.3,3.6),furn,[0,-6.1,0.9],world);
+[[1.6,-0.6],[-1.6,-0.6],[1.6,2.4],[-1.6,2.4]].forEach(([x,z])=>limb([x,FLOOR,z],[x,-6.2,z],0.1,0.1,furn,world));
+const deskG=new THREE.Group();world.add(deskG);
+S(new THREE.BoxGeometry(7.5,0.22,3.6),furn,[0,-3.71,4.9],deskG);
+[[3.5,3.3],[-3.5,3.3],[3.5,6.5],[-3.5,6.5]].forEach(([x,z])=>limb([x,FLOOR,z],[x,-3.8,z],0.12,0.12,furn,deskG));
+S(new THREE.BoxGeometry(2.8,0.1,1.9),joint,[0,-3.55,4.1],deskG);
+const lid=new THREE.Group();lid.position.set(0,-3.5,5.02);lid.rotation.x=-0.22;deskG.add(lid);
+S(new THREE.BoxGeometry(2.8,1.8,0.07),joint,[0,0.9,0],lid);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.55),screenM);scr.position.set(0,0.9,-0.04);scr.rotation.y=Math.PI;lid.add(scr);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:0.25}));floor.rotation.x=-Math.PI/2;floor.position.y=FLOOR;floor.receiveShadow=true;world.add(floor);
+// arms: solved each frame so the hands stay on the keyboard while the body slouches
+const armParts=[1,-1].map(sd=>({sd,up:limb([0,0,0],[0,1,0],0.42,0.36,skin,arms),lo:limb([0,0,0],[0,1,0],0.34,0.26,skin,arms),
+  el:S(sph,joint,[0,0,0],arms,[0.4,0.4,0.4]),ha:S(sph,skin,[0,0,0],arms,[0.3,0.18,0.45])}));
+
+// ---- outfits for the audience cards: plain mannequin, kid with a controller, suit, doctor's coat ----
+const mk=c=>new THREE.MeshStandardMaterial({color:lin(c),roughness:0.72,transparent:true});
+const hoodieM=mk(0x5b6b8a),jeansM=mk(0x34405a),suitM=mk(0x25272b),shirtM=mk(0xf2f2f2),tieM=mk(0x7a1f24),coatM=mk(0xededed),scrubM=mk(0x4f6f78),padM=mk(0x1d1d1f);
+figMats.push(hoodieM,jeansM,suitM,shirtM,tieM,coatM,scrubM,padM);
+const pad=new THREE.Group();pad.position.set(0,-4.05,2.45);world.add(pad);   // game controller held in the lap
+S(new THREE.BoxGeometry(1.3,0.3,0.5),padM,[0,0,0],pad);[1,-1].forEach(sd=>S(sph,padM,[sd*0.55,-0.1,-0.05],pad,[0.3,0.34,0.4]));
+[[-0.3,0.17,0],[0.3,0.17,0.08]].forEach(p=>S(sph,joint,p,pad,[0.07,0.04,0.07]));
+const suitBits=new THREE.Group();lowerTorso.add(suitBits);   // shirt front and tie
+S(new THREE.BoxGeometry(0.55,1.4,0.04),shirtM,[0,-1.7,1.19],suitBits);S(new THREE.BoxGeometry(0.24,1.45,0.06),tieM,[0,-1.85,1.23],suitBits);S(new THREE.BoxGeometry(0.3,0.22,0.1),tieM,[0,-1.05,1.22],suitBits);
+const collar=new THREE.Mesh(new THREE.TorusGeometry(0.68,0.09,12,48),shirtM);collar.rotation.x=Math.PI/2;collar.position.y=-0.02;wearer.add(collar);
+const steth=new THREE.Group();wearer.add(steth);   // stethoscope
+const st1=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.045,10,48),padM);st1.rotation.x=Math.PI/2;st1.position.y=-0.12;steth.add(st1);
+limb([0.42,-0.3,0.72],[0.45,-1.45,1.2],0.04,0.04,padM,steth);limb([-0.42,-0.3,0.72],[0.38,-1.45,1.2],0.04,0.04,padM,steth);
+S(new THREE.CylinderGeometry(0.15,0.15,0.06,24),joint,[0.42,-1.55,1.24],steth).rotation.x=Math.PI/2;
+const OUT={worker:[skin,skin],kid:[hoodieM,jeansM],suit:[suitM,suitM],doc:[coatM,scrubM]};
+function applyVar(v){const [top,legs]=OUT[v];[yoke,chestM,...armParts.flatMap(P=>[P.up,P.lo])].forEach(m=>m.material=top);[pelvisM,...legMeshes].forEach(m=>m.material=legs);
+  deskG.visible=v!=='kid';pad.visible=v==='kid';suitBits.visible=collar.visible=v==='suit';steth.visible=v==='doc';head.scale.setScalar(v==='kid'?1.22:1);}
+let shownVar='worker',fade=1;const handT=new THREE.Vector3(0.85,-3.33,3.75),deskH=handT.clone(),kidH=new THREE.Vector3(0.6,-4.12,2.4);
+applyVar('worker');
+const rot=(y,z,c,a)=>[c+(y-c)*Math.cos(a)-z*Math.sin(a),(y-c)*Math.sin(a)+z*Math.cos(a)];
+// spine: drawn through the body like an x-ray
+const NV=26,spine=[];
+for(let i=0;i<NV;i++){const r=0.07+0.05*i/(NV-1),o=new THREE.Mesh(sph,new THREE.MeshBasicMaterial({color:0xd0d0d0,transparent:true,depthTest:false,depthWrite:false}));
+  o.renderOrder=10;o.userData.r=r;rig.add(o);spine.push(o);}
+const ZT=[[1.15,-0.3],[0.3,-0.42],[-0.6,-0.95],[-1.6,-1.0],[-2.8,-0.85],[-3.8,-0.7],[-4.6,-0.75],[-5.25,-0.8]];
+const backZ=y=>{for(let i=1;i<ZT.length;i++)if(y>=ZT[i][0]){const [y0,z0]=ZT[i-1],[y1,z1]=ZT[i],f=(y-y1)/(y0-y1);return z1+(z0-z1)*f;}return ZT[ZT.length-1][1];};
+// point on the back (s=0 top of neck, s=1 tailbone) in rig space for the current slouch angles
+const spineAt=(s,a1,a2,tilt,out=0)=>{const y=1.15-6.4*s;let z=backZ(y)-out+tilt*0.6*Math.max(0,y-0.2);
+  let yz=y>CHEST?rot(y,z,CHEST,a2):[y,z];return rot(yz[0],yz[1],HIP,a1);};
+const near=(s,c)=>Math.exp(-(((s-c)/0.08)**2));
+// pain zones: soft glows on the back of the neck and the lower back
+const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d');
+const gr=gx.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
+gx.fillStyle=gr;gx.fillRect(0,0,128,128);
+const glowTex=new THREE.CanvasTexture(gc);
+const zones=[1.3,1.9].map(sz=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff3b30,transparent:true,depthWrite:false,depthTest:false,opacity:0}));
+  sp.renderOrder=11;sp.scale.set(sz,sz,sz);rig.add(sp);return sp;});
+
+const dev=new THREE.Group();upper.add(dev);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c)},o));
+// ---- materials: PLA casing, TPU band, black anodised aluminium tips, green FR4 board ----
+const canvasTex=(w,h,draw,rep,srgb)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);}if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;   // fixed seed: the board looks the same every load
+const plaBump=canvasTex(64,64,(g,w,h)=>{for(let y=0;y<h;y+=4){g.fillStyle='#fff';g.fillRect(0,y,w,2);g.fillStyle='#777';g.fillRect(0,y+2,w,2);}},[12,12]);  // printed layer lines
+const tpuBump=canvasTex(128,128,(g,w,h)=>{const d=g.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=110+rnd()*90;d.data[i+3]=255;}g.putImageData(d,0,0);},[40,3]);  // rubbery grain
+const pcbTex=canvasTex(512,304,(g,w,h)=>{g.fillStyle='#0e5a33';g.fillRect(0,0,w,h);
+  g.strokeStyle='#1f8249';g.lineWidth=3;g.lineCap='square';
+  for(let i=0;i<34;i++){let x=rnd()*w,y=rnd()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<3;k++){if(k%2)x=rnd()*w;else y=rnd()*h;g.lineTo(x,y);}g.stroke();}  // copper traces
+  g.fillStyle='#d4af5a';for(let i=0;i<40;i++)g.fillRect(rnd()*w,rnd()*h,8,5);for(let i=0;i<30;i++){g.beginPath();g.arc(rnd()*w,rnd()*h,3,0,7);g.fill();}  // pads, vias
+  g.strokeStyle='#e8e8e8';g.lineWidth=1.5;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#e8e8e8';g.font='600 18px Inter,sans-serif';g.fillText('SHRIMP BAND  REV A',16,h-16);},null,true);
+const batTex=canvasTex(256,154,(g,w,h)=>{g.fillStyle='#b9bec4';g.fillRect(0,0,w,h);g.fillStyle='#1d1d1f';g.fillRect(14,40,w-28,74);
+  g.fillStyle='#fff';g.font='700 22px Inter,sans-serif';g.fillText('3.7V 350mAh',26,72);g.font='500 15px Inter,sans-serif';g.fillText('Li-Polymer cell',26,98);},null,true);
+const shell=new THREE.MeshPhysicalMaterial({color:lin(0xecebe8),roughness:0.6,bumpMap:plaBump,bumpScale:0.0025,clearcoat:0.15,clearcoatRoughness:0.6}),
+  band=M(0x48484c,{roughness:0.92,bumpMap:tpuBump,bumpScale:0.002}),
+  alu=new THREE.MeshPhysicalMaterial({color:lin(0x0c0c0e),metalness:0.9,roughness:0.22,clearcoat:1,clearcoatRoughness:0.06}),
+  dark=M(0x0b0b0b,{roughness:0.2}),metal=M(0xbfbfbf,{metalness:1,roughness:0.32}),
+  pcbM=new THREE.MeshPhysicalMaterial({color:0xffffff,map:pcbTex,roughness:0.35,clearcoat:0.5,clearcoatRoughness:0.25}),chip=M(0x141414,{roughness:0.38}),
+  batM=M(0xffffff,{map:batTex,metalness:0.35,roughness:0.35}),led=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:1.6});
+const box=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
+const cyl=(r,h,m,x,y,z,p,s=32)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,s),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p.add(o);return o;};
+const surfY=(x,z)=>T.cy+T.sy*Math.sqrt(Math.max(0,1-(x/T.sx)**2-(z/T.sz)**2));
+const pts=[];for(let i=0;i<=60;i++){const th=(36+288*i/60)*Math.PI/180,x=Math.sin(th),z=Math.cos(th);pts.push(new THREE.Vector3(x,surfY(x,z)+0.09,z));}
+const curve=new THREE.CatmullRomCurve3(pts);
+const tpuBand=new THREE.Mesh(new THREE.TubeGeometry(curve,200,0.07,24,false),band);dev.add(tpuBand);
+// swappable bands for the Customize slide: a flat fabric strap and a chain (silver or gold), all on the same path
+const strapM=M(0x2c3140,{roughness:0.95,bumpMap:tpuBump,bumpScale:0.003}),
+  silverM=new THREE.MeshStandardMaterial({color:lin(0xd8dade),metalness:1,roughness:0.18}),goldM=new THREE.MeshStandardMaterial({color:lin(0xd9b45a),metalness:1,roughness:0.22});
+const strapSh=new THREE.Shape();strapSh.moveTo(-0.08,-0.012);strapSh.lineTo(0.08,-0.012);strapSh.lineTo(0.08,0.012);strapSh.lineTo(-0.08,0.012);strapSh.lineTo(-0.08,-0.012);
+const strap=new THREE.Mesh(new THREE.ExtrudeGeometry(strapSh,{steps:220,bevelEnabled:false,extrudePath:curve}),strapM);strap.visible=false;dev.add(strap);
+const LINK=0.11,NL=Math.floor(curve.getLength()/LINK),chain=new THREE.InstancedMesh(new THREE.TorusGeometry(0.055,0.016,8,20),silverM,NL);
+{const X=new THREE.Vector3(1,0,0),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),m4=new THREE.Matrix4(),sc=new THREE.Vector3(1.5,1,1);
+  for(let i=0;i<NL;i++){const u=i/(NL-1),t=curve.getTangentAt(u);q.setFromUnitVectors(X,t);q2.setFromAxisAngle(t,i%2?Math.PI/2:0);   // alternate links turn 90 degrees
+    m4.compose(curve.getPointAt(u),q2.multiply(q),sc);chain.setMatrixAt(i,m4);}}
+chain.visible=false;chain.castShadow=true;dev.add(chain);
+const tips=[];
+[[0,-1],[1,1]].forEach(([t,s])=>{const p=curve.getPointAt(t),d=curve.getTangentAt(t).multiplyScalar(s);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),alu);tip.scale.set(0.115,0.115,0.24);tip.position.copy(p).addScaledVector(d,0.11);tip.lookAt(tip.position.clone().add(d));dev.add(tip);tips.push(tip);});
+function applyBand(v){tpuBand.visible=v===0;strap.visible=v===1;chain.visible=v>=2;const metalM=v===3?goldM:silverM;chain.material=metalM;tips.forEach(t=>t.material=v>=2?metalM:alu);}
+let shownBand=0;
+const W=0.66,H=0.44,rr=0.16,sh=new THREE.Shape();
+sh.moveTo(-W/2+rr,-H/2);sh.lineTo(W/2-rr,-H/2);sh.quadraticCurveTo(W/2,-H/2,W/2,-H/2+rr);sh.lineTo(W/2,H/2-rr);sh.quadraticCurveTo(W/2,H/2,W/2-rr,H/2);
+sh.lineTo(-W/2+rr,H/2);sh.quadraticCurveTo(-W/2,H/2,-W/2,H/2-rr);sh.lineTo(-W/2,-H/2+rr);sh.quadraticCurveTo(-W/2,-H/2,-W/2+rr,-H/2);
+const ext=(d,b)=>{const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:6,curveSegments:24});g.center();return g;};
+const backPt=curve.getPointAt(0.5);
+const pod=new THREE.Group();pod.scale.setScalar(1.25);pod.position.set(0,backPt.y-0.2,backPt.z-0.12);pod.lookAt(pod.position.clone().add(new THREE.Vector3(0,0.5,-1)));dev.add(pod);
+const podBody=new THREE.Group();pod.add(podBody);
+const base=new THREE.Mesh(ext(0.06,0.035),shell);base.position.z=-0.03;podBody.add(base);
+box(0.3,0.16,0.1,band,0,0.2,-0.07,podBody);box(0.1,0.035,0.032,dark,0,-H/2-0.032,-0.03,podBody);
+const cover=new THREE.Group();cover.position.z=0.075;podBody.add(cover);cover.add(new THREE.Mesh(ext(0.01,0.035),shell));
+const face=0.04;
+const logoCv=document.createElement('canvas');logoCv.width=logoCv.height=256;const logoTex=new THREE.CanvasTexture(logoCv);logoTex.encoding=THREE.sRGBEncoding;
+{const img=new Image();img.onload=()=>{logoCv.getContext('2d').drawImage(img,0,0,256,256);logoTex.needsUpdate=true;};
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(document.querySelector('#title .logo')));}
+const logoMat=new THREE.MeshStandardMaterial({map:logoTex,roughness:0.3});
+const win=cyl(0.13,0.012,dark,0,0,face,cover,48);win.material=[dark,logoMat,dark];win.rotation.y=Math.PI;   // cap 1 faces out
+const ring=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.012,16,64),led);ring.position.set(0,0,face+0.006);cover.add(ring);
+const inner=new THREE.Group();podBody.add(inner);
+const bat=box(0.5,0.3,0.05,batM,0,0,-0.05,inner);
+const pcb=new THREE.Group();pcb.position.z=0.01;inner.add(pcb);
+const board=box(0.54,0.32,0.016,pcbM,0,0,0,pcb),mcu=box(0.12,0.12,0.02,chip,-0.13,0.04,0.018,pcb),imu=box(0.05,0.05,0.014,chip,0.05,0.09,0.015,pcb);
+const motor=cyl(0.06,0.03,metal,0.16,-0.03,0.023,pcb);
+// inside slide: each flashcard zooms the model onto its part, which pulses; parts get their own materials so only that one glows
+const focusObj=[mcu,imu,motor,bat,board],FZ=[5.4,6.8,5.4,3.4,3.1],INS_RY=9.9;let zT=0,rigZ=0,ox=0,oy=0;
+focusObj.forEach(o=>{o.material=o.material.clone();o.material.emissive=new THREE.Color(0xffffff);o.material.emissiveIntensity=0;});box(0.09,0.03,0.03,metal,0,-0.145,0.023,pcb);
+for(let i=0;i<8;i++)box(0.022,0.012,0.01,i%3?chip:metal,-0.02+(i%4)*0.035,-0.06-Math.floor(i/4)*0.03,0.013,pcb);
+dev.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+const ripples=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.3,0.33,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.position.z=face+0.01;cover.add(m);return m;});
+const okGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x30d158,transparent:true,depthWrite:false,opacity:0}));okGlow.scale.set(0.9,0.9,0.9);okGlow.position.z=face+0.02;cover.add(okGlow);
+
+// labels: [object, local point, which state shows it]
+const anchors=[[cover,new THREE.Vector3(0.3,0.15,0.03),'x'],[pcb,new THREE.Vector3(-0.1,0.16,0.02),'x'],[bat,new THREE.Vector3(-0.25,-0.1,0),'x'],[motor,new THREE.Vector3(0.03,0,0.07),'x'],
+  [zones[0],new THREE.Vector3(0,0,0),'z'],[zones[1],new THREE.Vector3(0,0,0),'z']];
+const lbls=anchors.map((_,i)=>$('l'+i));
+const v=new THREE.Vector3();
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<900?44:32;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+const now=K[cur].slice();const clock=new THREE.Clock();
+const ease=x=>x<0.5?2*x*x:1-(-2*x+2)**2/2;
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime,ms=performance.now();
+  const tgt=K[cur].slice();
+  if(innerWidth<900){tgt[0]=0;tgt[1]+=1.45;tgt[2]*=0.62;}  // phones: figure sits above the panel
+  if(cur===AUD&&shownVar==='kid')tgt[2]*=0.85;   // the kid is smaller
+  if(cur===INS&&focusObj[decks[INS].step]){const narrow=innerWidth<900,sc=FZ[decks[INS].step]*(narrow?0.62:1),a=INS_RY,c=Math.cos(a),sn=Math.sin(a);
+    v.set(0,0,0);focusObj[decks[INS].step].localToWorld(v);rig.worldToLocal(v);   // the part's spot inside the model
+    tgt[2]=sc;tgt[3]=a;tgt[0]=(narrow?0:1.9)-(v.x*c+v.z*sn)*sc;tgt[1]=(narrow?1.3:-0.1)-v.y*sc;zT=-(-v.x*sn+v.z*c)*sc;}  // zT keeps the part at the camera's focal depth
+  else zT=0;
+  rigZ+=(zT-rigZ)*Math.min(1,dt*3.2);
+  for(let k=0;k<tgt.length;k++)now[k]+=(tgt[k]-now[k])*Math.min(1,dt*(reduce?20:3.2));
+  let tilt=now[5],buzz=false,pain=0;
+  if(cur!==SOL&&K[cur][9]>0&&!reduce){const d=t%7,L=d<2.6?ease(d/2.6):d<5?1:d<6.4?1-ease((d-5)/1.4):0;tilt=now[5]*L;pain=now[8]*L;}
+  else if(cur!==SOL)pain=now[8]*(tilt>0.2?1:0);
+  let step=-1;
+  if(cur===SOL){
+    if(ms<manualUntil){held=lean>15?held+dt:0;buzz=held>2.5;tilt=lean*Math.PI/180*0.9;pain=Math.min(1,lean/15);
+      step=buzz?3:lean>15?2:lean>3?1:0;
+      status(buzz,buzz?'Slouch detected · buzzing':lean>15?`Leaning ${lean}° · buzz in ${(2.5-held).toFixed(1)} s`:'Upright');}
+    else if(solAuto){if(solT<0)solT=solT===-2?t-4.4:t;   // after step 4 by hand, the loop picks up at its buzz
+      const d=(t-solT)%8;let L=0;
+      if(d<2)step=0;else if(d<3.4){L=ease((d-2)/1.4);step=1;}else if(d<4.4){L=1;step=2;}else if(d<6.4){L=1;step=3;}
+      else if(d<7.4){L=1-ease(d-6.4);step=0;}else step=0;
+      buzz=step===3;tilt=L*0.38;pain=solL=L;
+      status(buzz,['Upright · good posture','Leaning forward…','Still slouching · counting down','Slouch detected · buzzing'][step]);}
+    else{step=solStep;solL+=([0,0,0.7,1][solStep+1]-solL)*Math.min(1,dt*3.5);   // steps by hand: ease to each step's pose
+      tilt=solL*0.38;pain=solL;status(false,['Upright · good posture','Leaning forward…','Still slouching · counting down','Slouch detected · buzzing'][Math.max(0,solStep)]);}
+  } else solT=-1;
+  if(step!==lastStep){lastStep=step;stepCards.forEach((c,i)=>c.classList.toggle('live',i===step));}
+  stepsEl.classList.toggle('focus',cur===SOL&&!solAuto&&solStep>=0&&ms>=manualUntil);
+  const a1=tilt*0.35,a2=tilt*0.75,vis=Math.min(1,Math.max(0,now[6]));
+  pivot.rotation.x=a1;upPivot.rotation.x=a2;
+  head.position.z=0.08+tilt*0.5;head.rotation.x=tilt*0.6;neck.rotation.x=tilt*0.4;neck.position.z=tilt*0.12;
+  armParts.forEach(P=>{const [sy,sz]=rot(...rot(-0.95,0.05,CHEST,a2),HIP,a1),Sh=new THREE.Vector3(P.sd*2.0,sy,sz),Ha=new THREE.Vector3(P.sd*handT.x,handT.y,handT.z);
+    const L1=2.6,L2=2.4,d=Math.min(Sh.distanceTo(Ha),L1+L2-0.01),u=Ha.clone().sub(Sh).normalize();
+    const al=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-al*al)),bend=new THREE.Vector3(P.sd*0.5,-1,-0.2);
+    const n=bend.sub(u.clone().multiplyScalar(bend.dot(u))).normalize(),El=Sh.clone().addScaledVector(u,al).addScaledVector(n,h);
+    setLimb(P.up,Sh,El);setLimb(P.lo,El,Ha);P.el.position.copy(El);P.ha.position.copy(Ha);});
+  spine.forEach((o,i)=>{const s=i/(NV-1),[y,z]=spineAt(s,a1,a2,tilt),hot=pain*Math.max(near(s,0.1),near(s,0.8)),r=o.userData.r*(1+hot*0.5);
+    o.position.set(0,y,z);o.scale.set(r*1.6,r*0.75,r);o.material.opacity=vis*Math.min(1,now[8]*2.5)*(0.35+0.65*hot);o.visible=o.material.opacity>0.01;});
+  [0.1,0.8].forEach((s,i)=>{const [y,z]=spineAt(s,a1,a2,tilt,0.45);zones[i].position.set(0,y,z);});
+  rig.position.set(now[0],now[1],rigZ);rig.scale.setScalar(Math.max(0.001,now[2]));rig.visible=now[2]>0.02;
+  if(cur===BLD){ox+=0.35*dt;oy+=0.5*dt;}   // one turn about every 18 s (X) and 12.5 s (Y)
+  else if(cur===CUS){ox=Math.atan2(Math.sin(ox),Math.cos(ox));ox+=(0.45-ox)*Math.min(1,dt*2);oy+=0.4*dt;}   // slow turntable, tilted to show the band
+  else{ox=Math.atan2(Math.sin(ox),Math.cos(ox));oy=Math.atan2(Math.sin(oy),Math.cos(oy));ox-=ox*Math.min(1,dt*3);oy-=oy*Math.min(1,dt*3);}
+  rig.rotation.x=ox;rig.rotation.y=now[3]+oy+(reduce||cur===INS||cur===BLD?0:Math.sin(t*0.4)*0.12);
+  const zoomed=cur===INS&&decks[INS].step>=0;cover.visible=!zoomed;pcb.visible=!(zoomed&&decks[INS].step===3);
+  focusObj.forEach((o,i)=>o.material.emissiveIntensity=cur===INS&&i===decks[INS].step?(i===4?0.12:0.35)*(1+Math.sin(t*4)):0);
+  const ex=now[4];inner.visible=ex>0.01;bat.position.z=-0.05+0.17*ex;pcb.position.z=0.01+0.33*ex;cover.position.z=0.075+0.48*ex;
+  const wantBand=cur===CUS?decks[CUS].step:0;if(wantBand!==shownBand){shownBand=wantBand;applyBand(wantBand);}
+  const wantVar=cur===AUD?['worker','kid','doc'][decks[AUD].step]:'worker';   // audience cards: fade out, change outfit, fade in
+  if(wantVar!==shownVar){fade=Math.max(0,fade-dt*4);if(fade===0){shownVar=wantVar;applyVar(wantVar);}}else fade=Math.min(1,fade+dt*4);
+  handT.lerp(shownVar==='kid'?kidH:deskH,Math.min(1,dt*8));
+  figMats.forEach(m=>m.opacity=vis*fade);wearer.visible=lowerTorso.visible=world.visible=arms.visible=vis>0.02;
+  dev.scale.setScalar(Math.max(0.001,now[7]));dev.visible=now[7]>0.02;
+  zones.forEach((z,i)=>z.material.opacity=pain*(0.75+0.25*Math.sin(t*3+i)));
+  const bad=cur===SOL&&pain>0.5;led.color.setHex(bad?0xff3b30:0x30d158);led.emissive.copy(led.color);led.emissiveIntensity=buzz?1.6+Math.sin(t*30):1.4;
+  okGlow.material.opacity=cur===SOL?Math.max(0,1-pain*1.6)*(0.7+0.15*Math.sin(t*2)):0;
+  podBody.position.set(buzz&&!reduce?Math.sin(t*90)*0.008:0,buzz&&!reduce?Math.cos(t*77)*0.006:0,0);
+  ripples.forEach((m,i)=>{if(!buzz){m.material.opacity=0;return;}const p=(t*1.4+i/3)%1;m.scale.setScalar(1+p*3);m.material.opacity=(1-p)*0.7;});
+  renderer.render(scene,camera);
+  anchors.forEach(([o,p,kind],i)=>{v.copy(p);o.localToWorld(v);v.project(camera);
+    const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;lbls[i].style.transform=`translate(${x-4}px,${y-12}px)`;
+    lbls[i].style.opacity=(kind==='x'?ex>0.7&&(cur!==INS||i===[1,1,3,2,1][decks[INS].step]):pain>0.45&&now[8]>0.3)?1:0;});
+});
+}
+}
+</script>
+</body>
+</html>
